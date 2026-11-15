@@ -109,9 +109,18 @@ module.exports = {
             // Mandatory for @react-native-firebase on iOS.
             useFrameworks: 'static',
             deploymentTarget: '15.1',
+            // SDK 54's prebuilt React Native breaks RNFB's modular headers
+            // under use_frameworks ("declaration of 'RCTPromiseRejectBlock'
+            // must be imported from module ..."). Link the RNFB pods
+            // statically instead. (Building RN from source also fixes RNFB but
+            // breaks NitroModules' cxxreact module under Xcode 27.)
+            forceStaticLinking: ['RNFBApp', 'RNFBMessaging'],
           },
         },
       ],
+      // Xcode 27 pod deployment-target floor + RNFB static-framework headers.
+      // Keep deploymentTarget in sync with expo-build-properties above.
+      ['./plugins/withIosPodsBuildFixes', { deploymentTarget: '15.1' }],
     ],
     extra: {
       eas: {
