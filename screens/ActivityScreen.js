@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '@clerk/clerk-expo';
 import { useTranslation } from 'react-i18next';
@@ -413,6 +413,9 @@ export default function ActivityScreen() {
   const [menuError, setMenuError] = useState(false);
   const [permRequesting, setPermRequesting] = useState(false);
   const [liveSteps, setLiveSteps] = useState(0);
+  // True once today's step read has resolved at least once, so the iOS
+  // zero-steps hint never flashes before the first HealthKit read lands.
+  const [todayStepsRead, setTodayStepsRead] = useState(false);
   // Live measured distance (HC Distance aggregate) — the same metric the backend
   // gates distance challenges on. Kept separate from the steps×stride estimate,
   // which is now only a fallback for players without the Distance permission.
@@ -901,6 +904,7 @@ export default function ActivityScreen() {
         },
       });
       setLiveSteps(Number(result?.COUNT_TOTAL) || 0);
+      setTodayStepsRead(true);
     } catch (e) {
       console.warn('[HC] read failed:', e?.message ?? e);
     }
@@ -1373,6 +1377,30 @@ export default function ActivityScreen() {
                 <Text style={styles.permBannerLink}>{t('activity.openHcSettings')}</Text>
               </Pressable>
             )}
+          </View>
+        ) : null}
+
+        {Platform.OS === 'ios' &&
+        hcReady &&
+        hasStepsPerm &&
+        hasKcalPerm &&
+        hasDistPerm &&
+        todayStepsRead &&
+        liveSteps === 0 ? (
+          // HealthKit never reveals read denial: denied looks exactly like "no
+          // steps today". All grants "present" + zero steps is that ambiguous
+          // case, so point at the one place the player can check. The copy key
+          // exists only in the iOS locale overlay.
+          <View style={styles.permBanner}>
+            <Text style={styles.permBannerText}>{t('activity.zeroStepsHint')}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openHealthConnectSettings()}
+              hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+              style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+            >
+              <Text style={styles.permBannerLink}>{t('activity.openHcSettings')}</Text>
+            </Pressable>
           </View>
         ) : null}
 
