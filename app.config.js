@@ -28,14 +28,11 @@ module.exports = {
         // Location strings come from the expo-location plugin below.
         NSMotionUsageDescription:
           'Dominia counts your steps live during territory claims and contest walks.',
-        NSHealthShareUsageDescription:
-          'Dominia reads your steps, distance and active calories to power territory claims and daily challenges.',
         // Standard HTTPS only — skips the App Store export-compliance questionnaire.
         ITSAppUsesNonExemptEncryption: false,
       },
-      entitlements: {
-        'com.apple.developer.healthkit': true,
-      },
+      // HealthKit entitlement + NSHealthShareUsageDescription come from the
+      // @kingstinct/react-native-healthkit plugin below (read-only).
     },
     android: {
       adaptiveIcon: {
@@ -63,6 +60,16 @@ module.exports = {
     },
     plugins: [
       './plugins/withHealthConnect',
+      [
+        '@kingstinct/react-native-healthkit',
+        {
+          NSHealthShareUsageDescription:
+            'Dominia reads your steps, distance and active calories to power territory claims and daily challenges.',
+          // Read-only: no write prompt, no background-delivery entitlement.
+          NSHealthUpdateUsageDescription: false,
+          background: false,
+        },
+      ],
       '@react-native-firebase/app',
       [
         '@rnmapbox/maps',
