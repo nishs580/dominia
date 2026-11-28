@@ -1580,9 +1580,8 @@ export default function ActiveClaimScreen() {
                 )}
               </View>
 
-              {showFirstWalkHint ? (
-                <Text style={styles.mapHint}>{t('firstClaim.activeHint')}</Text>
-              ) : null}
+              {/* No first-walk hint here: the fill hint below already says
+                  "Walk anywhere…", and Figma shows that line once. */}
               {claimState.hcPermission === 'unknown' && !pedometerLive ? (
                 <Text style={styles.mapHint}>{t('activeClaim.hcChecking')}</Text>
               ) : null}
