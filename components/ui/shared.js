@@ -2,7 +2,8 @@
 // size for the SVG backgrounds, unique gradient ids, and the dev-only
 // accessibility label check.
 
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 /** Tracks the measured { w, h } of a view. Starts at 0×0 (empty polygon). */
 export function useLayoutSize() {
@@ -47,4 +48,21 @@ export function stopPaint(color) {
   const m = /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/i.exec(String(color));
   if (!m) return { stopColor: color, stopOpacity: 1 };
   return { stopColor: `rgb(${m[1]},${m[2]},${m[3]})`, stopOpacity: Number(m[4]) };
+}
+
+/** Live OS Reduce Motion setting (false until known). */
+export function useReduceMotion() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((v) => alive && setReduceMotion(!!v))
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v) => setReduceMotion(!!v));
+    return () => {
+      alive = false;
+      sub?.remove?.();
+    };
+  }, []);
+  return reduceMotion;
 }

@@ -28,6 +28,7 @@ import { challengeFill, geometryBounds } from '../lib/challengeFill';
 import { perimeterTrace } from '../lib/challengeScreen';
 import { colors } from '../lib/theme';
 import { SlantTile } from './ui';
+import PlayerPulse from './PlayerPulse';
 
 MapboxGL.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? '');
 
@@ -74,21 +75,6 @@ const TRACE_MINE_STYLE = {
   lineCap: 'round',
   lineJoin: 'miter',
   lineEmissiveStrength: 1.0,
-};
-const TRACE_HEAD_HALO_STYLE = {
-  circleRadius: 12,
-  circleColor: colors.lime,
-  circleOpacity: 0.22,
-  circlePitchAlignment: 'map',
-  circleEmissiveStrength: 1.0,
-};
-const TRACE_HEAD_STYLE = {
-  circleRadius: 6.5,
-  circleColor: colors.lime,
-  circleStrokeColor: INK,
-  circleStrokeWidth: 1.5,
-  circlePitchAlignment: 'map',
-  circleEmissiveStrength: 1.0,
 };
 const TRACE_THEIRS_STYLE = {
   lineColor: colors.enemy,
@@ -331,11 +317,12 @@ export default function ChallengeMap({
             <MapboxGL.LineLayer id="challenge-trace-mine-line" style={TRACE_MINE_STYLE} />
           </MapboxGL.ShapeSource>
         ) : null}
+        {/* The player's dot at the head of their progress, pulsing like the
+            Figma progress-dot boards (plan 2026-11-28-003 U2). */}
         {mine?.head ? (
-          <MapboxGL.ShapeSource id="challenge-trace-head" shape={feature({ type: 'Point', coordinates: mine.head })}>
-            <MapboxGL.CircleLayer id="challenge-trace-head-halo" style={TRACE_HEAD_HALO_STYLE} />
-            <MapboxGL.CircleLayer id="challenge-trace-head-dot" style={TRACE_HEAD_STYLE} />
-          </MapboxGL.ShapeSource>
+          <MapboxGL.MarkerView coordinate={mine.head} anchor={{ x: 0.5, y: 0.5 }} allowOverlap>
+            <PlayerPulse testID="challenge-player-pulse" />
+          </MapboxGL.MarkerView>
         ) : null}
 
         {playerShape && !trace ? (
