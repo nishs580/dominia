@@ -134,6 +134,10 @@ let contestAggregator = { startMs: Date.now(), steps: 0, distanceM: 0 };
 // will reject an unwalked claim regardless of what this build asks for.
 const DEV_MODE_MANUAL = process.env.EXPO_PUBLIC_DEMO_MODE === '1';
 
+// Server arm window (claim start → walk must begin); the Ready tile's
+// clockwise sweep runs across it.
+const ARM_WINDOW_MS = 60 * 1000;
+
 const HOUSEKEEPING_MS = 5000;            // ambient banners, speed decay, calibration
 const HC_POLL_INTERVAL_MS = 10000;       // HC reconciliation cadence — matches ActivityScreen
 const CONTEST_WINDOW_MS = 30_000;
@@ -1338,7 +1342,7 @@ export default function ActiveClaimScreen() {
         <ChallengeHeader eyebrow={trr(header.eyebrow)} name={territoryName} />
 
         <View style={styles.readyTileWrap}>
-          <ChallengeTerritoryTile size={tileSize} variant="blue">
+          <ChallengeTerritoryTile size={tileSize} variant="blue" sweepUntil={armExpiryMs} sweepWindowMs={ARM_WINDOW_MS}>
             <View
               style={styles.readyTileInner}
               accessible

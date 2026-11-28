@@ -8,11 +8,27 @@
 //   defeat   red-outlined square, red glow, a black crack through it and a
 //            broken shield.
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Polygon, Polyline, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Polygon, Polyline, RadialGradient, Stop } from 'react-native-svg';
 import { colors } from '../lib/theme';
 import { useSvgId } from './ui/shared';
+import { sweepFraction, wedgePath } from '../lib/tutorialMotion';
+
+// Ready-screen sweep (Figma #refinement): a lighter wedge turns clockwise from
+// 12 o'clock over the arm window. ~10 fps is smooth at this size.
+const SWEEP_FRAME_MS = 100;
+
+function useSweep(until, windowMs) {
+  const [now, setNow] = useState(() => Date.now());
+  const active = until != null && windowMs > 0;
+  useEffect(() => {
+    if (!active) return undefined;
+    const id = setInterval(() => setNow(Date.now()), SWEEP_FRAME_MS);
+    return () => clearInterval(id);
+  }, [active]);
+  return active ? sweepFraction({ now, armExpiresAt: until, windowMs }) : 0;
+}
 
 const ANGLE_DEG = -27;
 
@@ -78,10 +94,22 @@ function ShieldGlyph({ c, broken, color }) {
  * @param {number} props.size              Outer box (the rotated square's bounding box).
  * @param {'blue'|'victory'|'defeat'} [props.variant]
  * @param {React.ReactNode} [props.children]  Centred over the tile (blue only).
+ * @param {number|string|null} [props.sweepUntil]  Blue only: deadline (ms or ISO)
+ *   the clockwise sweep runs to; it covers the tile when the deadline passes.
+ * @param {number} [props.sweepWindowMs]  Length of the swept window (e.g. 60 000).
  */
-export default function ChallengeTerritoryTile({ size = 220, variant = 'blue', children, style }) {
+export default function ChallengeTerritoryTile({
+  size = 220,
+  variant = 'blue',
+  children,
+  style,
+  sweepUntil = null,
+  sweepWindowMs = 0,
+}) {
   const gradId = useSvgId('chtile');
   const glowId = useSvgId('chglow');
+  const clipId = useSvgId('chclip');
+  const sweep = useSweep(variant === 'blue' ? sweepUntil : null, sweepWindowMs);
   const c = size / 2;
   const a = (Math.abs(ANGLE_DEG) * Math.PI) / 180;
   // Half-side that fits the rotated square inside the box (with room for glow).
@@ -101,6 +129,18 @@ export default function ChallengeTerritoryTile({ size = 220, variant = 'blue', c
             </LinearGradient>
           </Defs>
           <Polygon points={points} fill={`url(#${gradId})`} />
+          {sweep > 0 ? (
+            <>
+              <Defs>
+                <ClipPath id={clipId}>
+                  <Polygon points={points} />
+                </ClipPath>
+              </Defs>
+              <G clipPath={`url(#${clipId})`}>
+                <Path d={wedgePath(c, c, size, sweep)} fill="#6F8FFF" fillOpacity={0.45} />
+              </G>
+            </>
+          ) : null}
         </Svg>
         {children}
       </View>
