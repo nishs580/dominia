@@ -46,6 +46,14 @@ export default function LinkText({
       <Text
         style={[styles.text, { color, fontSize: size, lineHeight, letterSpacing: size * 0.04 }, textStyle]}
         maxFontSizeMultiplier={1.4}
+        // Android measures the box with a simple line break but lays the text
+        // out with "highQuality", which broke these tight italic runs inside
+        // the measured width: the tail went to a hidden second line ("« BAC",
+        // "FORGOT") and the two-line box lifted "SIGN UP »" above its prompt.
+        // Use one strategy for both, and keep links to one line.
+        textBreakStrategy="simple"
+        numberOfLines={hasText ? 1 : undefined}
+        ellipsizeMode="clip"
       >
         {hasText
           ? `${chevron === 'left' ? '« ' : ''}${children}${chevron === 'right' ? ' »' : ''}`
@@ -69,6 +77,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.action,
     textTransform: 'uppercase',
     includeFontPadding: false,
-    paddingRight: 2,
+    paddingRight: 4,
   },
 });
