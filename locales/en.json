@@ -427,7 +427,8 @@
     "actionGrantAccess": "Grant access",
     "actionConfirmPin": "Confirm pin",
     "actionEnterMap": "Enter the map",
-    "saveFailedBody": "Could not save. Check your connection and try again."
+    "saveFailedBody": "Could not save. Check your connection and try again.",
+    "healthSource": "Reads your steps from Health Connect."
   },
   "activeClaim": {
     "territoryFallback": "Territory",

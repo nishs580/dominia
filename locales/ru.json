@@ -396,7 +396,8 @@
     "actionGrantAccess": "Дать доступ",
     "actionConfirmPin": "Подтвердить метку",
     "actionEnterMap": "На карту",
-    "saveFailedBody": "Не удалось сохранить. Проверьте соединение и попробуйте снова."
+    "saveFailedBody": "Не удалось сохранить. Проверьте соединение и попробуйте снова.",
+    "healthSource": "Шаги берутся из Health Connect."
   },
   "activeClaim": {
     "territoryFallback": "Территория",

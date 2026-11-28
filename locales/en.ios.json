@@ -19,5 +19,8 @@
     "activity": {
       "health": "Dominia reads steps, distance, and active energy from Apple Health. No data, no earnings."
     }
+  },
+  "onboarding": {
+    "healthSource": "Reads your steps from Apple Health."
   }
 }

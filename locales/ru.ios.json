@@ -19,5 +19,8 @@
     "activity": {
       "health": "Dominia читает шаги, дистанцию и активную энергию из «Здоровья». Нет данных — нет добычи."
     }
+  },
+  "onboarding": {
+    "healthSource": "Шаги берутся из Apple Health."
   }
 }

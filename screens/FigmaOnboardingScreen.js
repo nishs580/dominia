@@ -1,22 +1,32 @@
 // Figma onboarding host (plan U10): runs the post-auth steps of
-// lib/onboardingFlow — age → daily rewards → location permission → city
+// lib/onboardingFlow — age → daily rewards → permissions → city
 // intro (silent home pin, or set-your-base with home_bases on) — then marks
 // the player onboarded and opens the map, where OnboardingTutorialLifecycle
 // shows the FTUE welcome, the WELCOME TO DOMINIA card and the core-loop cards.
 //
 // Mounted by the 'Onboarding' route when legacy_tabs is off (App.js
 // OnboardingRoute); with it on, today's OnboardingScreen mounts unchanged.
-// The step permission is not asked here: ActiveClaimScreen asks for it before
-// the first claim.
+// The permissions step (main's "Two things we need") asks for location, the
+// step counter and Health Connect / Apple Health steps; none of them block.
+// ActiveClaimScreen still asks again before a claim if steps were refused.
 
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
 import { useTranslation } from 'react-i18next';
 import * as Location from 'expo-location';
+import { Pedometer } from 'expo-sensors';
+import {
+  SdkAvailabilityStatus,
+  getSdkStatus,
+  initialize as initializeHealth,
+  requestPermission as requestHealthPermission,
+} from '../lib/health';
+import { ACTIVITY_READ_PERMS } from '../lib/healthConnect';
 import AgeScreen from './AgeScreen';
 import AgeBlockedScreen from './AgeBlockedScreen';
 import CityIntroScreen from './CityIntroScreen';
+import PermissionsScreen from './PermissionsScreen';
 import { DailyRewardView } from './DailyRewardScreen';
 import { getDailyReward, claimDailyReward } from '../lib/dailyRewardApi';
 import { getFlag } from '../lib/flags';
@@ -54,6 +64,21 @@ async function currentCoords() {
     console.log('[figmaOnboarding] location fix unavailable', err?.message ?? err);
   }
   return null;
+}
+
+// Health Connect (Android) / Apple Health (iOS) read access in one sheet: the
+// same set the Activity screen asks for, so it doesn't prompt again. Skipped
+// when the health app isn't available (e.g. Health Connect not installed);
+// never throws.
+async function requestHealthSteps() {
+  try {
+    const status = await getSdkStatus();
+    if (status !== SdkAvailabilityStatus.SDK_AVAILABLE) return;
+    await initializeHealth();
+    await requestHealthPermission(ACTIVITY_READ_PERMS);
+  } catch (err) {
+    console.log('[figmaOnboarding] health permission request failed', err?.message ?? err);
+  }
 }
 
 export default function FigmaOnboardingScreen({ navigation, route }) {
@@ -122,11 +147,18 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
           });
           break;
 
-        case 'requestLocation':
+        case 'requestPermissions':
+          // main's order, one system dialog at a time: location, step
+          // counter, then Health Connect / Apple Health. Nothing here blocks:
+          // a refusal or a missing health app just moves on (the first
+          // challenge asks again). The location result goes last so the city
+          // intro never appears under a pending dialog.
           (async () => {
             const perm = await Location.requestForegroundPermissionsAsync().catch(() => null);
             const granted = Boolean(perm?.granted);
             const coords = granted ? await currentCoords() : null;
+            await Pedometer.requestPermissionsAsync().catch(() => null);
+            await requestHealthSteps();
             safeDispatch({
               type: 'LOCATION_RESULT',
               granted,
@@ -245,6 +277,9 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
     case STEPS.DONE:
       // Finished (the map is replacing this screen) or back to choose-name.
       return <View style={styles.blank} />;
+
+    case STEPS.PERMISSIONS:
+      return <PermissionsScreen requesting={state.requesting} onGrant={() => dispatch({ type: 'PERMISSIONS_GRANT' })} />;
 
     case STEPS.LOCATION:
     default:
