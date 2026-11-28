@@ -31,14 +31,11 @@ module.exports = {
         // Location strings come from the expo-location plugin below.
         NSMotionUsageDescription:
           'Dominia counts your steps live during territory claims and contest walks.',
-        NSHealthShareUsageDescription:
-          'Dominia reads your steps, distance and active calories to power territory claims and daily challenges.',
         // Standard HTTPS only — skips the App Store export-compliance questionnaire.
         ITSAppUsesNonExemptEncryption: false,
       },
-      entitlements: {
-        'com.apple.developer.healthkit': true,
-      },
+      // HealthKit entitlement + NSHealthShareUsageDescription come from the
+      // @kingstinct/react-native-healthkit plugin below (read-only).
     },
     android: {
       adaptiveIcon: {
@@ -66,6 +63,16 @@ module.exports = {
     },
     plugins: [
       './plugins/withHealthConnect',
+      [
+        '@kingstinct/react-native-healthkit',
+        {
+          NSHealthShareUsageDescription:
+            'Dominia reads your steps, distance and active calories to power territory claims and daily challenges.',
+          // Read-only: no write prompt, no background-delivery entitlement.
+          NSHealthUpdateUsageDescription: false,
+          background: false,
+        },
+      ],
       '@react-native-firebase/app',
       [
         '@rnmapbox/maps',
@@ -105,9 +112,18 @@ module.exports = {
             // Mandatory for @react-native-firebase on iOS.
             useFrameworks: 'static',
             deploymentTarget: '15.1',
+            // SDK 54's prebuilt React Native breaks RNFB's modular headers
+            // under use_frameworks ("declaration of 'RCTPromiseRejectBlock'
+            // must be imported from module ..."). Link the RNFB pods
+            // statically instead. (Building RN from source also fixes RNFB but
+            // breaks NitroModules' cxxreact module under Xcode 27.)
+            forceStaticLinking: ['RNFBApp', 'RNFBMessaging'],
           },
         },
       ],
+      // Xcode 27 pod deployment-target floor + RNFB static-framework headers.
+      // Keep deploymentTarget in sync with expo-build-properties above.
+      ['./plugins/withIosPodsBuildFixes', { deploymentTarget: '15.1' }],
     ],
     extra: {
       eas: {

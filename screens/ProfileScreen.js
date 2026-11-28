@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
 import { useAuth, useUser } from '@clerk/clerk-expo';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -849,7 +849,8 @@ export default function ProfileScreen() {
         <Pressable
           ref={walkthroughIdentityRef}
           style={[styles.headerBlock, { paddingTop: Math.max(insets.top, StatusBar.currentHeight ?? 0) + 10 }]}
-          onLongPress={DEBUG_MENU ? () => navigation.navigate('HealthConnectDebug') : undefined}
+          // Health Connect debug surface is Android-only; iOS has no equivalent yet.
+          onLongPress={DEBUG_MENU && Platform.OS === 'android' ? () => navigation.navigate('HealthConnectDebug') : undefined}
           delayLongPress={1000}
         >
           <View style={styles.headerTopRow}>

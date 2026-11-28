@@ -1,0 +1,23 @@
+{
+  "activeClaim": {
+    "hcChecking": "Connecting to Apple Health — steps aren't counting yet.",
+    "hcBlockedBody": "Dominia cannot read your steps, so this walk cannot count. Allow Motion & Fitness and Apple Health access in Settings, then start the claim again from the map."
+  },
+  "activity": {
+    "hcRequiredLabel": "APPLE HEALTH",
+    "hcRequiredBody": "Dominia couldn't reach Apple Health on this device. Retry, or check Settings → Health → Data Access & Devices → Dominia.",
+    "hcRequiredCta": "Open Settings",
+    "hcInstallBody": "Apple Health isn't available on this device. Dominia reads your steps through it.",
+    "hcInstallCta": "Open Settings",
+    "permLabel": "APPLE HEALTH",
+    "permText": "Health data is locked. Allow Apple Health access (steps, active energy, distance) to start earning from daily challenges.",
+    "permTextPartial": "Some Apple Health access is missing (active energy or distance). Allow it to unlock all challenge types.",
+    "openHcSettings": "Open Settings",
+    "zeroStepsHint": "No steps yet today? If you've been walking, check Settings → Health → Data Access & Devices → Dominia and turn on every category."
+  },
+  "walkthrough": {
+    "activity": {
+      "health": "Dominia reads steps, distance, and active energy from Apple Health. No data, no earnings."
+    }
+  }
+}
