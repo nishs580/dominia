@@ -335,7 +335,9 @@
       "passwordTooShort": "Password must be at least 8 characters.",
       "invalidEmail": "Enter a valid email address.",
       "emailRequired": "Enter your email.",
-      "passwordRequired": "Enter your password."
+      "passwordRequired": "Enter your password.",
+      "passwordWeak": "Choose a stronger password — mix words, numbers and symbols.",
+      "passwordTooLong": "That password is too long. Use 72 characters or fewer."
     }
   },
   "welcome": {

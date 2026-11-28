@@ -306,7 +306,11 @@
     "figmaSignUpSubtitle": "Создайте аккаунт. Имя командира вы выберете дальше.",
     "figmaEmailPlaceholder": "you@domain.com",
     "figmaPasswordLabelNew": "Пароль ({{min}}+ символов)",
-    "figmaPasswordHelper": "Не менее {{min}} символов"
+    "figmaPasswordHelper": "Не менее {{min}} символов",
+    "errors": {
+      "passwordWeak": "Выберите пароль надёжнее — сочетайте слова, цифры и символы.",
+      "passwordTooLong": "Пароль слишком длинный. Не больше 72 символов."
+    }
   },
   "welcome": {
     "skipIntro": "Пропустить вступление",
