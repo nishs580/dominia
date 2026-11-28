@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Easing, PermissionsAndroid, Platform, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
+import ContestedPulseLayer from '../components/ContestedPulseLayer';
+import { RIM_WIDTH } from '../lib/mapPulse';
 import { useAuth } from '@clerk/clerk-expo';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -2829,13 +2831,25 @@ export default function MapScreen() {
     [territories],
   );
   useEffect(() => {
-    if (!hasContested) return undefined;
+    // Figma mode draws a solid rim with ContestedPulseLayer instead of dashes.
+    if (!hasContested || figmaModeEarly) return undefined;
     const id = setInterval(
       () => setSiegeDashStep((s) => (s + 1) % SIEGE_DASH_SEQUENCE.length),
       200,
     );
     return () => clearInterval(id);
-  }, [hasContested]);
+  }, [hasContested, figmaModeEarly]);
+
+  // Figma defend boards (07 Solo / 08 Alliance defend): a solid red rim over a
+  // soft red glow, with ContestedPulseLayer's ring pulsing out of the rim.
+  const contestedRimStyle = useMemo(
+    () => ({ lineColor: '#E34234', lineWidth: RIM_WIDTH, lineOpacity: 1, lineJoin: 'round', lineEmissiveStrength: 1.0 }),
+    [],
+  );
+  const contestedGlowStyle = useMemo(
+    () => ({ lineColor: '#E34234', lineWidth: 14, lineBlur: 10, lineOpacity: 0.45, lineEmissiveStrength: 1.0 }),
+    [],
+  );
 
   const contestedLineStyle = useMemo(
     () => ({
@@ -3420,8 +3434,23 @@ export default function MapScreen() {
           {mapLayers.has('territories-rampart') ? (
             <MapboxGL.LineLayer id="territories-rampart" filter={rampartFilter} style={rampartStyle} />
           ) : null}
-          <MapboxGL.LineLayer id="territories-contested-casing" filter={contestedFilter} style={contestedCasingStyle} />
-          <MapboxGL.LineLayer id="territories-contested" filter={contestedFilter} style={contestedLineStyle} />
+          {/* Figma mode (defend boards): glow, pulse ring, solid rim. Legacy:
+              marching siege dashes over an ink casing. */}
+          {figmaModeEarly && hasContested ? (
+            <MapboxGL.LineLayer id="territories-contested-glow" filter={contestedFilter} style={contestedGlowStyle} />
+          ) : null}
+          {figmaModeEarly && hasContested ? (
+            <ContestedPulseLayer sourceID="territories" filter={contestedFilter} />
+          ) : null}
+          {figmaModeEarly && hasContested ? (
+            <MapboxGL.LineLayer id="territories-contested" filter={contestedFilter} style={contestedRimStyle} />
+          ) : null}
+          {!figmaModeEarly ? (
+            <MapboxGL.LineLayer id="territories-contested-casing" filter={contestedFilter} style={contestedCasingStyle} />
+          ) : null}
+          {!figmaModeEarly ? (
+            <MapboxGL.LineLayer id="territories-contested" filter={contestedFilter} style={contestedLineStyle} />
+          ) : null}
           <MapboxGL.FillLayer id="territories-selected-fill" filter={highlightFilter} style={selectedFillStyle} />
           <MapboxGL.LineLayer id="territories-selected-glow" filter={highlightFilter} style={selectedGlowStyle} />
           <MapboxGL.LineLayer id="territories-selected-line" filter={selectedHeldFilter} style={selectedLineStyle} />
