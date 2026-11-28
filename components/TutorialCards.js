@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { SlantButton } from './ui';
+import TutorialIllustration from './TutorialIllustration';
 import { TUTORIAL_CARDS } from '../lib/onboardingFlow';
 import { colors, fonts } from '../lib/theme';
 
@@ -84,6 +85,9 @@ export default function TutorialCards({ index, onNext, onSkip }) {
 
   return (
     <View style={styles.scrim}>
+      <View style={[styles.art, { paddingTop: insets.top + 12 }]} pointerEvents="none">
+        <TutorialIllustration key={card.id} id={card.id} />
+      </View>
       <View
         style={[styles.panel, { paddingBottom: insets.bottom + 20 }]}
         accessibilityViewIsModal
@@ -112,6 +116,8 @@ export default function TutorialCards({ index, onNext, onSkip }) {
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)', justifyContent: 'flex-end' },
+  // Board art for the current card fills the space above the sheet.
+  art: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 12 },
   panel: {
     paddingHorizontal: 20,
     paddingTop: 28,
