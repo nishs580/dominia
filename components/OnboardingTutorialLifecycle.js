@@ -10,7 +10,9 @@
 //
 // Order (lib/onboardingFlow): FTUE welcome "WALK IT TO OWN IT." → "WELCOME TO
 // DOMINIA" (tap to continue) → five core-loop cards. SKIP anywhere, or NEXT on
-// the last card, marks all five cards seen.
+// the last card, marks all five cards seen, then opens the one-off demo
+// claim (screens/DemoClaimScreen, plan 2026-11-28-004 U6) unless this player
+// has already been through it on this device (DEMO_CLAIM_FLAG).
 
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Modal } from 'react-native';
@@ -22,6 +24,7 @@ import { getMe } from '../lib/meApi';
 import { navigationRef } from '../lib/navigation';
 import { hasFired, markFired, onWalkthroughFired } from '../lib/walkthroughFlags';
 import {
+  DEMO_CLAIM_FLAG,
   STEPS,
   TUTORIAL_NAMES,
   TUTORIAL_PENDING_FLAG,
@@ -99,6 +102,9 @@ export default function OnboardingTutorialLifecycle() {
       if (fx.type === 'markSeen') {
         fx.names.forEach((name) => markFired(userId, name));
         setEligible(false);
+        hasFired(userId, DEMO_CLAIM_FLAG).then((seen) => {
+          if (!seen && navigationRef.isReady()) navigationRef.navigate('DemoClaim');
+        });
       }
     }
   }, [state.seq, state.effects, userId]);

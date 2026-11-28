@@ -6,6 +6,7 @@ import { RIM_WIDTH } from '../lib/mapPulse';
 import { useAuth } from '@clerk/clerk-expo';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import * as Location from 'expo-location';
 import { startClaim } from '../lib/claimApi';
 import { startContest } from '../lib/contestWalkApi';
 import { abandonTerritory } from '../lib/territoryApi';
@@ -2380,6 +2381,51 @@ export default function MapScreen() {
       pendingFocusIdRef.current = target.id ?? null;
     }
   }, [route.params?.focusTerritory, route.params?.focusNonce, territories.features]);
+
+  // Centre on the player when a caller passes a fresh recenterNonce (the demo
+  // claim's exit, plan 2026-11-28-004 U6). Same target as recenter() below —
+  // lastUserCoord, then the home pin, then the fallback centre — with one
+  // last-known fix asked for first when lastUserCoord is not known yet. Marks
+  // didInitialCenter so the home-centering effect never yanks it back, and
+  // waits briefly for the camera on a fresh mount.
+  const lastRecenterNonceRef = useRef(null);
+  useEffect(() => {
+    const nonce = route.params?.recenterNonce;
+    if (nonce == null || nonce === lastRecenterNonceRef.current) return undefined;
+    lastRecenterNonceRef.current = nonce;
+    didInitialCenterRef.current = true;
+    let cancelled = false;
+    let timer = null;
+    (async () => {
+      let coord = lastUserCoord;
+      if (!coord) {
+        const pos = await Location.getLastKnownPositionAsync().catch(() => null);
+        const lat = Number(pos?.coords?.latitude);
+        const lng = Number(pos?.coords?.longitude);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          coord = [lng, lat];
+          if (!cancelled) setLastUserCoord(coord);
+        }
+      }
+      const centerCoordinate = coord ?? homePin ?? fallbackCentre;
+      let tries = 0;
+      const apply = () => {
+        if (cancelled) return;
+        if (!cameraRef.current) {
+          if (tries++ < 10) timer = setTimeout(apply, 200);
+          return;
+        }
+        cameraRef.current.setCamera({ centerCoordinate, zoomLevel: INITIAL_ZOOM, animationDuration: 600 });
+      };
+      apply();
+    })();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // Fires per nonce only; the centre is read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.params?.recenterNonce]);
 
   // Once the focused territory arrives in the feature cache (from the viewport
   // fetch the fly triggered), open its detail sheet.

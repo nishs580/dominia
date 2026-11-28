@@ -2231,5 +2231,20 @@
       "codeExpired": "That code has expired. Send a new one.",
       "codeRequired": "Enter the code from your email."
     }
+  },
+  "demoClaim": {
+    "name": "TRAINING GROUND",
+    "unclaimed": "UNCLAIMED",
+    "distance": "DISTANCE",
+    "distanceValue": "{{metres}} m",
+    "timeLimit": "TIME LIMIT",
+    "timeLimitValue": "{{minutes}} min",
+    "note": "This is a demo challenge, so completing it won't claim the territory.",
+    "startClaiming": "START CLAIMING",
+    "processing": "PROCESSING.....",
+    "claimedBody": "Demo complete — this one isn't added to your territories.",
+    "failedTitle": "TIME'S UP",
+    "failedBody": "The demo window ran out. Real claims work the same way.",
+    "ok": "OK"
   }
 }

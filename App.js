@@ -15,6 +15,7 @@ import EditProfileScreen from './screens/EditProfileScreen';
 import AllianceScreen from './screens/AllianceScreen';
 import MapScreen from './screens/MapScreen';
 import ActiveClaimScreen from './screens/ActiveClaimScreen';
+import DemoClaimScreen from './screens/DemoClaimScreen';
 import ClaimSuccessScreen from './screens/ClaimSuccessScreen';
 import ContestResultScreen from './screens/ContestResultScreen';
 import DefenderAcceptScreen from './screens/DefenderAcceptScreen';
@@ -279,6 +280,7 @@ export default function App() {
             options={{ headerShown: false }}
           />
           <Stack.Screen name="ActiveClaim" component={ActiveClaimScreen} options={{ headerShown: false, tabBarStyle: { display: 'none' } }} />
+          <Stack.Screen name="DemoClaim" component={DemoClaimScreen} options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="ClaimSuccessScreen" component={ClaimSuccessScreen} options={{ headerShown: false, tabBarStyle: { display: 'none' } }} />
           <Stack.Screen name="ContestResultScreen" component={ContestResultScreen} options={{ headerShown: false, tabBarStyle: { display: 'none' } }} />
           <Stack.Screen name="DefenderAccept" component={DefenderAcceptScreen} options={{ headerShown: false, tabBarStyle: { display: 'none' } }} />
