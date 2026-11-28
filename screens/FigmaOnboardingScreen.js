@@ -28,7 +28,7 @@ import AgeBlockedScreen from './AgeBlockedScreen';
 import CityIntroScreen from './CityIntroScreen';
 import PermissionsScreen from './PermissionsScreen';
 import { DailyRewardView } from './DailyRewardScreen';
-import { getDailyReward, claimDailyReward } from '../lib/dailyRewardApi';
+import { getDailyReward, claimDailyReward, isAlreadyClaimed } from '../lib/dailyRewardApi';
 import { getFlag } from '../lib/flags';
 import { setHomePin } from '../lib/homePinApi';
 import { saveHomePin as saveHomePinToDevice } from '../lib/homePinCache';
@@ -129,6 +129,13 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
     };
   }, [state.step, rewardNonce, stableGetToken, safeDispatch]);
 
+  // Hold the collect moment (biscuits pop, Gold counts up), then move on.
+  useEffect(() => {
+    if (state.step !== STEPS.DAILY_REWARD || state.rewardStatus !== 'claimed') return undefined;
+    const timer = setTimeout(() => safeDispatch({ type: 'REWARD_DONE' }), REWARD_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [state.step, state.rewardStatus, safeDispatch]);
+
   // Age's ← goes back to choose-name (Updated UX A5), which is its own route.
   useEffect(() => {
     if (state.step === STEPS.USERNAME) navigation.replace('Username', { playerId: route?.params?.playerId, editing: true });
@@ -181,17 +188,18 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
           break;
 
         case 'claimReward':
+          // Sent on tap: the collect moment plays on the claim's answer.
+          // Already-claimed (409) counts as collected.
           claimDailyReward({ clerkGetToken: stableGetToken }).then((res) => {
-            if (res.ok && mounted.current) {
-              setClaimNote(
-                t('dailyReward.collected', {
-                  amount: res.data.gold_awarded,
-                  defaultValue: '+{{amount}} Gold collected',
-                }),
-              );
-            } else if (!res.ok) {
-              // The returning-player check offers it again on the next launch.
+            if (res.ok || isAlreadyClaimed(res)) {
+              const amount = res.ok ? res.data.gold_awarded : reward.reward?.amount ?? null;
+              if (mounted.current && amount != null) {
+                setClaimNote(t('dailyReward.collected', { amount, defaultValue: '+{{amount}} Gold collected' }));
+              }
+              safeDispatch({ type: 'REWARD_CLAIMED', amount });
+            } else {
               console.log('[figmaOnboarding] daily reward claim failed', res.status, res.code);
+              safeDispatch({ type: 'REWARD_CLAIM_FAILED' });
             }
           });
           break;
@@ -214,7 +222,7 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
           break;
       }
     }
-  }, [state.seq, state.effects, stableGetToken, userId, i18n.language, navigation, safeDispatch, t]);
+  }, [state.seq, state.effects, stableGetToken, userId, i18n.language, navigation, safeDispatch, t, reward.reward]);
 
   switch (state.step) {
     case STEPS.AGE:
@@ -242,10 +250,13 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
     case STEPS.DAILY_REWARD:
       return (
         <DailyRewardView
-          status={reward.status}
+          status={rewardViewStatus(reward.status, state.rewardStatus)}
           reward={reward.reward}
+          claimedAmount={state.rewardAmount}
           onCollect={() => dispatch({ type: 'REWARD_COLLECT' })}
-          onRetry={() => setRewardNonce((n) => n + 1)}
+          onRetry={() =>
+            state.rewardStatus === 'failed' ? dispatch({ type: 'REWARD_COLLECT' }) : setRewardNonce((n) => n + 1)
+          }
           onSkip={() => dispatch({ type: 'REWARD_SKIP' })}
         />
       );
@@ -290,6 +301,17 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
         </View>
       );
   }
+}
+
+// How long the collected Gold stays on screen before permissions.
+const REWARD_HOLD_MS = 1600;
+
+// The GET's state until the player taps; the claim's state after.
+function rewardViewStatus(loadStatus, claimStatus) {
+  if (claimStatus === 'claiming') return 'claiming';
+  if (claimStatus === 'claimed') return 'claimed';
+  if (claimStatus === 'failed') return 'claimFailed';
+  return loadStatus;
 }
 
 const styles = StyleSheet.create({

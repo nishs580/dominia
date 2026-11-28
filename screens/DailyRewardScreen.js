@@ -4,17 +4,19 @@
 // daily_reward_ladder → flat daily_reward_gold).
 //
 // Two uses:
-//   - DailyRewardView: a step inside FigmaOnboardingScreen. Collect only
-//     records the intent; the claim is sent after City intro saves the home
-//     pin (lib/onboardingFlow), so the first claim is dated in the player's
-//     real timezone.
+//   - DailyRewardView: a step inside FigmaOnboardingScreen. Collect claims at
+//     once (lib/onboardingFlow); the collect moment plays on the answer.
 //   - default export: the 'DailyReward' route, a modal over the map that
 //     AuthGate opens for a returning player whose reward for today is
 //     unclaimed. Collect claims at once.
 // Failures show retry / skip and never block the player.
+//
+// Collect moment (Figma #refinement): on `claimed` the biscuits pop and the
+// glow flares, and a lime "+N GOLD" counts up from 0. Reduce Motion shows
+// the final amount without movement.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +25,7 @@ import { claimDailyReward, isAlreadyClaimed } from '../lib/dailyRewardApi';
 import { dailyRewardView } from '../lib/dailyReward';
 import { getEconomy } from '../lib/flags';
 import { colors, fonts } from '../lib/theme';
+import { useReduceMotion } from '../components/ui/shared';
 
 const CLOSE_AFTER_CLAIM_MS = 1200;
 
@@ -48,7 +51,7 @@ function Glow() {
 
 /**
  * @param {object} props
- * @param {'loading'|'ready'|'error'|'claiming'|'claimed'} props.status
+ * @param {'loading'|'ready'|'error'|'claiming'|'claimed'|'claimFailed'} props.status
  * @param {{day:number, amount:number, ladder?:number[]|null}|null} props.reward
  * @param {number|null} [props.claimedAmount]
  * @param {string} [props.background] ignored; kept for callers (the board is plain black)
@@ -68,12 +71,48 @@ export function DailyRewardView({ status, reward, claimedAmount = null, onCollec
     }
   }, [status, claimedAmount, amount, t]);
 
-  const canCollect = status === 'ready';
+  const reduceMotion = useReduceMotion();
+  const pop = useRef(new Animated.Value(0)).current;
+  const count = useRef(new Animated.Value(0)).current;
+  const [shown, setShown] = useState(0);
+  const collectedAmount = claimedAmount ?? amount;
+
+  useEffect(() => {
+    if (status !== 'claimed') {
+      pop.setValue(0);
+      count.setValue(0);
+      setShown(0);
+      return undefined;
+    }
+    if (reduceMotion) {
+      pop.setValue(1);
+      setShown(collectedAmount);
+      return undefined;
+    }
+    const id = count.addListener(({ value }) => setShown(Math.round(value)));
+    Animated.parallel([
+      Animated.timing(pop, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(3)), useNativeDriver: true }),
+      Animated.timing(count, {
+        toValue: collectedAmount,
+        duration: 700,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }),
+    ]).start();
+    return () => count.removeListener(id);
+  }, [status, collectedAmount, reduceMotion, pop, count]);
+
+  // The back-ease overshoots to ~1.15 before settling at 1.08; the second
+  // glow flares in behind it.
+  const artScale = pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
+  const flare = pop.interpolate({ inputRange: [0, 1], outputRange: [0, 0.9] });
+
+  const canCollect = status === 'ready' || status === 'claimFailed';
   const ctaLabel =
     status === 'claiming'
       ? t('dailyReward.collecting', { defaultValue: 'Collecting…' })
-      : status === 'claimed'
-        ? t('dailyReward.collected', { amount: claimedAmount ?? amount, defaultValue: '+{{amount}} Gold collected' })
+      : status === 'claimFailed'
+        ? t('dailyReward.tryAgain', { defaultValue: 'Try again' })
         : t('dailyReward.tapToCollect', { defaultValue: 'Tap to Collect' });
 
   return (
@@ -85,7 +124,14 @@ export function DailyRewardView({ status, reward, claimedAmount = null, onCollec
 
         <View style={styles.art} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <Glow />
-          <Image source={BISCUITS} style={styles.biscuits} resizeMode="contain" />
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: flare, transform: [{ scale: artScale }] }]}>
+            <Glow />
+          </Animated.View>
+          <Animated.Image
+            source={BISCUITS}
+            style={[styles.biscuits, { transform: [{ scale: artScale }] }]}
+            resizeMode="contain"
+          />
         </View>
 
         {status === 'loading' ? (
@@ -109,8 +155,20 @@ export function DailyRewardView({ status, reward, claimedAmount = null, onCollec
             <Text style={styles.dayAmount} maxFontSizeMultiplier={1.3}>
               {t('dailyReward.dayAmount', { day, amount, defaultValue: 'Day {{day}}: {{amount}}' })}
             </Text>
+            {status === 'claimed' ? (
+              <Text style={styles.gained} maxFontSizeMultiplier={1.3} testID="daily-reward-gained">
+                {t('dailyReward.gained', { amount: shown, defaultValue: '+{{amount}} GOLD' })}
+              </Text>
+            ) : null}
+            {status === 'claimFailed' ? (
+              <Text style={styles.failedText}>
+                {t('dailyReward.claimFailed', { defaultValue: "Couldn't collect your Gold." })}
+              </Text>
+            ) : null}
+            {status === 'claimed' ? null : (
             <Pressable
               accessibilityRole="button"
+              testID="daily-reward-collect"
               accessibilityLabel={t('dailyReward.collectA11y', {
                 day,
                 amount,
@@ -126,6 +184,12 @@ export function DailyRewardView({ status, reward, claimedAmount = null, onCollec
                 {ctaLabel}
               </Text>
             </Pressable>
+            )}
+            {status === 'claimFailed' ? (
+              <Pressable accessibilityRole="button" onPress={onSkip} style={styles.textButton} hitSlop={8}>
+                <Text style={styles.textButtonLabel}>{t('dailyReward.skip', { defaultValue: 'Skip' })}</Text>
+              </Pressable>
+            ) : null}
           </>
         )}
       </View>
@@ -150,7 +214,7 @@ export default function DailyRewardScreen({ navigation, route }) {
   };
 
   const collect = async () => {
-    if (status !== 'ready') return;
+    if (status !== 'ready' && status !== 'claimFailed') return;
     setStatus('claiming');
     const res = await claimDailyReward({ clerkGetToken: getToken });
     if (res.ok || isAlreadyClaimed(res)) {
@@ -159,7 +223,7 @@ export default function DailyRewardScreen({ navigation, route }) {
       closeTimer.current = setTimeout(close, CLOSE_AFTER_CLAIM_MS);
       return;
     }
-    setStatus('error');
+    setStatus('claimFailed');
   };
 
   return (
@@ -201,6 +265,16 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   collectDim: { opacity: 0.6 },
+  gained: {
+    fontFamily: fonts.display,
+    fontSize: 30,
+    lineHeight: 36,
+    color: colors.lime,
+    textAlign: 'center',
+    marginTop: 18,
+    fontVariant: ['tabular-nums'],
+  },
+  failedText: { fontFamily: fonts.body, fontSize: 13, color: colors.white, textAlign: 'center', marginTop: 16 },
   errorBox: { alignItems: 'center', marginTop: 24 },
   errorText: { fontFamily: fonts.body, fontSize: 13, color: colors.white, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 24, marginTop: 16 },

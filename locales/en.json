@@ -2120,7 +2120,10 @@
     "eyebrow": "Daily reward",
     "dayTitle": "Day {{day}}",
     "gold": "Gold",
-    "comeBack": "Come back tomorrow to collect Day {{day}}."
+    "comeBack": "Come back tomorrow to collect Day {{day}}.",
+    "gained": "+{{amount}} GOLD",
+    "claimFailed": "Couldn't collect your Gold.",
+    "tryAgain": "Try again"
   },
   "cityIntro": {
     "title": "{{city}} Map",
