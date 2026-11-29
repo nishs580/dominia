@@ -10,9 +10,9 @@
 //
 // Order (lib/onboardingFlow): FTUE welcome "WALK IT TO OWN IT." → "WELCOME TO
 // DOMINIA" (tap to continue) → five core-loop cards. SKIP anywhere, or NEXT on
-// the last card, marks all five cards seen, then opens the one-off demo
-// claim (screens/DemoClaimScreen, plan 2026-11-28-004 U6) unless this player
-// has already been through it on this device (DEMO_CLAIM_FLAG).
+// the last card, marks all five cards seen. The one-off demo claim
+// (screens/DemoClaimScreen) follows only when skip_demo_claim is off and this
+// player hasn't been through it on this device (DEMO_CLAIM_FLAG).
 
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Modal } from 'react-native';
@@ -46,6 +46,8 @@ export default function OnboardingTutorialLifecycle() {
   const stableGetToken = useCallback((...args) => getTokenRef.current(...args), []);
 
   const legacyTabs = useFlag('legacy_tabs');
+  // The demo claim is hidden unless skip_demo_claim is turned off.
+  const skipDemoClaim = useFlag('skip_demo_claim');
   const [eligible, setEligible] = useState(false);
   const [atMap, setAtMap] = useState(onMainTabs());
   const [me, setMe] = useState({ name: null, city: null });
@@ -102,12 +104,14 @@ export default function OnboardingTutorialLifecycle() {
       if (fx.type === 'markSeen') {
         fx.names.forEach((name) => markFired(userId, name));
         setEligible(false);
-        hasFired(userId, DEMO_CLAIM_FLAG).then((seen) => {
-          if (!seen && navigationRef.isReady()) navigationRef.navigate('DemoClaim');
-        });
+        if (!skipDemoClaim) {
+          hasFired(userId, DEMO_CLAIM_FLAG).then((seen) => {
+            if (!seen && navigationRef.isReady()) navigationRef.navigate('DemoClaim');
+          });
+        }
       }
     }
-  }, [state.seq, state.effects, userId]);
+  }, [state.seq, state.effects, userId, skipDemoClaim]);
 
   const showing = state.step === STEPS.FTUE || state.step === STEPS.WELCOME || state.step === STEPS.TUTORIAL;
   if (!(eligible && atMap && showing)) return null;
