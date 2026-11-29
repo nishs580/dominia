@@ -874,7 +874,18 @@
     "manageMember": "УПРАВЛЕНИЕ УЧАСТНИКОМ",
     "loading": "Загрузка профиля…",
     "errCouldNotLoad": "Не удалось загрузить профиль",
-    "errNoPlayer": "Игрок не найден."
+    "errNoPlayer": "Игрок не найден.",
+    "territories": "Территории",
+    "noTerritories": "Пока нет территорий.",
+    "photoA11y": "Фото профиля {{name}}",
+    "statLevel": "Уровень",
+    "statXp": "Опыт осады",
+    "statTerritories": "Территорий",
+    "statStreak": "Серия",
+    "statStreakDays_one": "{{count}} день",
+    "statStreakDays_few": "{{count}} дня",
+    "statStreakDays_many": "{{count}} дней",
+    "statStreakDays_other": "{{count}} дня"
   },
   "activity": {
     "title": "АКТИВНОСТЬ",

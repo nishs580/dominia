@@ -35,6 +35,7 @@ import ActivityLogScreen from './screens/ActivityLogScreen';
 import LeaderboardsScreen from './screens/LeaderboardsScreen';
 import ChatScreen from './screens/ChatScreen';
 import PublicProfileScreen from './screens/PublicProfileScreen';
+import PublicProfileAccordionScreen from './screens/PublicProfileAccordionScreen';
 import MissionsScreen from './screens/MissionsScreen';
 import EventsScreen from './screens/EventsScreen';
 import LandingScreen from './screens/LandingScreen';
@@ -93,6 +94,14 @@ function PlaceholderScreen({ label }) {
 function ProfileRoute(props) {
   const powerRank = useFlag('power_rank');
   return powerRank ? <ProfileScreen {...props} /> : <ProfileAccordionScreen {...props} />;
+}
+
+// Another player's profile, switched the same way: the legacy Commander
+// layout with `power_rank` on, the Figma accordion language with it off
+// (plan 2026-11-30-002 U3).
+function PublicProfileRoute(props) {
+  const powerRank = useFlag('power_rank');
+  return powerRank ? <PublicProfileScreen {...props} /> : <PublicProfileAccordionScreen {...props} />;
 }
 
 // Onboarding in either mode (plan U10). `legacy_tabs` on keeps today's
@@ -264,7 +273,7 @@ export default function App() {
           <Stack.Screen name="ActivityLog" component={ActivityLogScreen} />
           <Stack.Screen name="Leaderboards" component={LeaderboardsScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
-          <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
+          <Stack.Screen name="PublicProfile" component={PublicProfileRoute} />
           <Stack.Screen name="EditProfile" component={EditProfileScreen} />
           {rootRoutesFor(legacyTabs).map((name) => (
             <Stack.Screen key={name} name={name} component={ROOT_SCREENS[name]} />

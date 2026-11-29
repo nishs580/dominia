@@ -936,7 +936,16 @@
     "manageMember": "MANAGE MEMBER",
     "loading": "Loading profile…",
     "errCouldNotLoad": "Could not load profile",
-    "errNoPlayer": "Player not found."
+    "errNoPlayer": "Player not found.",
+    "territories": "Territories",
+    "noTerritories": "No territories held yet.",
+    "photoA11y": "{{name}}'s profile photo",
+    "statLevel": "Level",
+    "statXp": "Siege XP",
+    "statTerritories": "Territories held",
+    "statStreak": "Current streak",
+    "statStreakDays_one": "{{count}} day",
+    "statStreakDays_other": "{{count}} days"
   },
   "activity": {
     "title": "ACTIVITY",
