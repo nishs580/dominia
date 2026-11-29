@@ -1,6 +1,7 @@
-// Daily Rewards (Dominia-Temp core-loop board): the DAILY REWARDS title, the
+// Daily Rewards (Dominia-Temp 60:64): the DAILY REWARDS title, the
 // gold-biscuit art on a blue glow, "Day n: amount" and a lime TAP TO COLLECT,
-// on black. Day and amount come from lib/dailyReward (GET ladder → economy
+// over the tilted tile-grid backdrop. Positions follow the 440×956 frame as
+// fractions of the screen; tapping anywhere collects. Day and amount come from lib/dailyReward (GET ladder → economy
 // daily_reward_ladder → flat daily_reward_gold).
 //
 // Two uses:
@@ -16,9 +17,8 @@
 // the final amount without movement.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Defs, RadialGradient, Stop, SvgXml } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@clerk/clerk-expo';
 import { claimDailyReward, isAlreadyClaimed } from '../lib/dailyRewardApi';
@@ -26,17 +26,22 @@ import { dailyRewardView } from '../lib/dailyReward';
 import { getEconomy } from '../lib/flags';
 import { colors, fonts } from '../lib/theme';
 import { useReduceMotion } from '../components/ui/shared';
+import { DAILY_REWARD_BACKDROP_XML } from '../assets/figma/dailyRewardBackdrop';
 
 const CLOSE_AFTER_CLAIM_MS = 1200;
 
 const BISCUITS = require('../assets/figma/gold-biscuits.png');
-const ART = 220;
-const GLOW = Math.round(ART * 1.4);
+
+// Figma 60:64 geometry, as fractions of the 440×956 frame.
+const FRAME_W = 440;
+const GLOW_W = 302 / FRAME_W; // coinglow box
+const ART_W = 200 / FRAME_W; // gold biscuits
+const TOP = { title: '28.29%', glow: '30.54%', day: '59.26%', gained: '64.6%', cta: '70.55%' };
 
 // Soft Dominia-blue glow behind the biscuits.
-function Glow() {
+function Glow({ size }) {
   return (
-    <Svg width={GLOW} height={GLOW} style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
         <RadialGradient id="dailyRewardGlow" cx="50%" cy="50%" r="50%">
           <Stop offset="0" stopColor={colors.action} stopOpacity="0.75" />
@@ -44,7 +49,7 @@ function Glow() {
           <Stop offset="1" stopColor={colors.action} stopOpacity="0" />
         </RadialGradient>
       </Defs>
-      <Circle cx={GLOW / 2} cy={GLOW / 2} r={GLOW / 2} fill="url(#dailyRewardGlow)" />
+      <Circle cx={size / 2} cy={size / 2} r={size / 2} fill="url(#dailyRewardGlow)" />
     </Svg>
   );
 }
@@ -59,7 +64,6 @@ function Glow() {
 // eslint-disable-next-line no-unused-vars
 export function DailyRewardView({ status, reward, claimedAmount = null, onCollect, onRetry, onSkip, background }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const view = dailyRewardView({ reward, economy: getEconomy() });
   const { day, amount } = view;
 
@@ -115,85 +119,110 @@ export function DailyRewardView({ status, reward, claimedAmount = null, onCollec
         ? t('dailyReward.tryAgain', { defaultValue: 'Try again' })
         : t('dailyReward.tapToCollect', { defaultValue: 'Tap to Collect' });
 
+  const { width } = useWindowDimensions();
+  const glow = Math.round(width * GLOW_W);
+  const art = Math.round(width * ART_W);
+
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
-      <View style={styles.content}>
-        <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
-          {t('dailyReward.title', { defaultValue: 'DAILY REWARDS' })}
-        </Text>
-
-        <View style={styles.art} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Glow />
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: flare, transform: [{ scale: artScale }] }]}>
-            <Glow />
-          </Animated.View>
-          <Animated.Image
-            source={BISCUITS}
-            style={[styles.biscuits, { transform: [{ scale: artScale }] }]}
-            resizeMode="contain"
-          />
-        </View>
-
-        {status === 'loading' ? (
-          <ActivityIndicator color={colors.white} style={styles.loading} />
-        ) : status === 'error' ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>
-              {t('dailyReward.loadFailed', { defaultValue: "Couldn't load today's reward." })}
-            </Text>
-            <View style={styles.row}>
-              <Pressable accessibilityRole="button" onPress={onRetry} style={styles.textButton} hitSlop={8}>
-                <Text style={styles.textButtonLabel}>{t('common.retry')}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={onSkip} style={styles.textButton} hitSlop={8}>
-                <Text style={styles.textButtonLabel}>{t('dailyReward.skip', { defaultValue: 'Skip' })}</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : (
-          <>
-            <Text style={styles.dayAmount} maxFontSizeMultiplier={1.3}>
-              {t('dailyReward.dayAmount', { day, amount, defaultValue: 'Day {{day}}: {{amount}}' })}
-            </Text>
-            {status === 'claimed' ? (
-              <Text style={styles.gained} maxFontSizeMultiplier={1.3} testID="daily-reward-gained">
-                {t('dailyReward.gained', { amount: shown, defaultValue: '+{{amount}} GOLD' })}
-              </Text>
-            ) : null}
-            {status === 'claimFailed' ? (
-              <Text style={styles.failedText}>
-                {t('dailyReward.claimFailed', { defaultValue: "Couldn't collect your Gold." })}
-              </Text>
-            ) : null}
-            {status === 'claimed' ? null : (
-            <Pressable
-              accessibilityRole="button"
-              testID="daily-reward-collect"
-              accessibilityLabel={t('dailyReward.collectA11y', {
-                day,
-                amount,
-                defaultValue: 'Day {{day}}: {{amount}} Gold. Tap to collect',
-              })}
-              accessibilityState={{ disabled: !canCollect, busy: status === 'claiming' }}
-              disabled={!canCollect}
-              onPress={onCollect}
-              hitSlop={12}
-              style={({ pressed }) => [styles.collect, pressed && canCollect && styles.collectPressed]}
-            >
-              <Text style={[styles.collectText, !canCollect && styles.collectDim]} maxFontSizeMultiplier={1.3}>
-                {ctaLabel}
-              </Text>
-            </Pressable>
-            )}
-            {status === 'claimFailed' ? (
-              <Pressable accessibilityRole="button" onPress={onSkip} style={styles.textButton} hitSlop={8}>
-                <Text style={styles.textButtonLabel}>{t('dailyReward.skip', { defaultValue: 'Skip' })}</Text>
-              </Pressable>
-            ) : null}
-          </>
-        )}
+    <Pressable
+      style={styles.screen}
+      onPress={canCollect ? onCollect : undefined}
+      disabled={!canCollect}
+      accessible={false}
+      testID="daily-reward-screen"
+    >
+      <View style={StyleSheet.absoluteFill} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <SvgXml xml={DAILY_REWARD_BACKDROP_XML} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
       </View>
-    </View>
+
+      <View
+        style={[styles.art, { top: TOP.glow, width: glow, height: glow, marginLeft: -glow / 2 }]}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        pointerEvents="none"
+      >
+        <Glow size={glow} />
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: flare, transform: [{ scale: artScale }] }]}>
+          <Glow size={glow} />
+        </Animated.View>
+        <Animated.Image
+          source={BISCUITS}
+          style={{ width: art, height: art, transform: [{ scale: artScale }] }}
+          resizeMode="contain"
+        />
+      </View>
+
+      <Text
+        style={[styles.title, styles.band, { top: TOP.title }]}
+        accessibilityRole="header"
+        maxFontSizeMultiplier={1.2}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {t('dailyReward.title', { defaultValue: 'DAILY REWARDS' })}
+      </Text>
+
+      {status === 'loading' ? (
+        <ActivityIndicator color={colors.white} style={[styles.band, { top: TOP.day }]} />
+      ) : status === 'error' ? (
+        <View style={[styles.band, styles.errorBox, { top: TOP.day }]}>
+          <Text style={styles.errorText}>
+            {t('dailyReward.loadFailed', { defaultValue: "Couldn't load today's reward." })}
+          </Text>
+          <View style={styles.row}>
+            <Pressable accessibilityRole="button" onPress={onRetry} style={styles.textButton} hitSlop={8}>
+              <Text style={styles.textButtonLabel}>{t('common.retry')}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={onSkip} style={styles.textButton} hitSlop={8}>
+              <Text style={styles.textButtonLabel}>{t('dailyReward.skip', { defaultValue: 'Skip' })}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <>
+          <Text style={[styles.dayAmount, styles.band, { top: TOP.day }]} maxFontSizeMultiplier={1.3}>
+            {t('dailyReward.dayAmount', { day, amount, defaultValue: 'Day {{day}}: {{amount}}' })}
+          </Text>
+          {status === 'claimed' ? (
+            <Text style={[styles.gained, styles.band, { top: TOP.gained }]} maxFontSizeMultiplier={1.3} testID="daily-reward-gained">
+              {t('dailyReward.gained', { amount: shown, defaultValue: '+{{amount}} GOLD' })}
+            </Text>
+          ) : null}
+          {status === 'claimFailed' ? (
+            <Text style={[styles.failedText, styles.band, { top: TOP.gained }]}>
+              {t('dailyReward.claimFailed', { defaultValue: "Couldn't collect your Gold." })}
+            </Text>
+          ) : null}
+          {status === 'claimed' ? null : (
+            <View style={[styles.band, styles.ctaBand, { top: TOP.cta }]}>
+              <Pressable
+                accessibilityRole="button"
+                testID="daily-reward-collect"
+                accessibilityLabel={t('dailyReward.collectA11y', {
+                  day,
+                  amount,
+                  defaultValue: 'Day {{day}}: {{amount}} Gold. Tap to collect',
+                })}
+                accessibilityState={{ disabled: !canCollect, busy: status === 'claiming' }}
+                disabled={!canCollect}
+                onPress={onCollect}
+                hitSlop={12}
+                style={({ pressed }) => [styles.collect, pressed && canCollect && styles.collectPressed]}
+              >
+                <Text style={[styles.collectText, !canCollect && styles.collectDim]} maxFontSizeMultiplier={1.3}>
+                  {ctaLabel}
+                </Text>
+              </Pressable>
+              {status === 'claimFailed' ? (
+                <Pressable accessibilityRole="button" onPress={onSkip} style={styles.textButton} hitSlop={8}>
+                  <Text style={styles.textButtonLabel}>{t('dailyReward.skip', { defaultValue: 'Skip' })}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          )}
+        </>
+      )}
+    </Pressable>
   );
 }
 
@@ -240,26 +269,25 @@ export default function DailyRewardScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.obsidian, paddingHorizontal: 24 },
-  content: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  screen: { flex: 1, backgroundColor: '#000000', overflow: 'hidden' },
+  // A full-width row whose top is a fraction of the screen (Figma frame %).
+  band: { position: 'absolute', left: 24, right: 24, textAlign: 'center' },
+  art: { position: 'absolute', left: '50%', alignItems: 'center', justifyContent: 'center' },
   title: {
     fontFamily: fonts.display,
-    fontSize: 32,
-    lineHeight: 36,
+    fontSize: 36,
+    lineHeight: 44,
     color: colors.white,
     textTransform: 'uppercase',
-    textAlign: 'center',
   },
-  art: { width: GLOW, height: GLOW, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  biscuits: { width: ART, height: ART },
-  loading: { marginVertical: 24 },
-  dayAmount: { fontFamily: fonts.bodyMedium, fontSize: 28, lineHeight: 34, color: colors.white, textAlign: 'center' },
-  collect: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, marginTop: 40 },
+  dayAmount: { fontFamily: fonts.mono, fontSize: 30, lineHeight: 38, letterSpacing: -0.3, color: colors.white },
+  ctaBand: { alignItems: 'center' },
+  collect: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, marginTop: -14 },
   collectPressed: { opacity: 0.7 },
   collectText: {
     fontFamily: fonts.action,
     fontSize: 16,
-    letterSpacing: 0.8,
+    letterSpacing: 0.64,
     color: colors.lime,
     textTransform: 'uppercase',
     textAlign: 'center',
@@ -270,12 +298,10 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 36,
     color: colors.lime,
-    textAlign: 'center',
-    marginTop: 18,
     fontVariant: ['tabular-nums'],
   },
-  failedText: { fontFamily: fonts.body, fontSize: 13, color: colors.white, textAlign: 'center', marginTop: 16 },
-  errorBox: { alignItems: 'center', marginTop: 24 },
+  failedText: { fontFamily: fonts.body, fontSize: 13, color: colors.white },
+  errorBox: { alignItems: 'center' },
   errorText: { fontFamily: fonts.body, fontSize: 13, color: colors.white, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 24, marginTop: 16 },
   textButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
