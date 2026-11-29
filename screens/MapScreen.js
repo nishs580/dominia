@@ -3042,6 +3042,7 @@ export default function MapScreen() {
   // map is unchanged until Remote Config turns a surface off.
   const multiResourceOn = useFlag('multi_resource_economy');
   const sitrepOn = useFlag('sitrep_card');
+  const hideFirstClaimBanner = useFlag('hide_first_claim_banner');
   const battleChipsOn = useFlag('battle_chips');
   const homeBasesOn = useFlag('home_bases');
   const streaksOn = useFlag('streaks');
@@ -3349,7 +3350,7 @@ export default function MapScreen() {
           suppressed={objectiveActive || spineActive || flightActive || spineFlightPending}
         />
       ) : null}
-      {objectiveActive && !flightActive && !spineFlightPending ? (
+      {objectiveActive && !hideFirstClaimBanner && !flightActive && !spineFlightPending ? (
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [styles.objectiveBanner, pressed && { opacity: 0.9 }]}
