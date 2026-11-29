@@ -2248,5 +2248,13 @@
     "failedTitle": "TIME'S UP",
     "failedBody": "The demo window ran out. Real claims work the same way.",
     "ok": "OK"
+  },
+  "tutorialMap": {
+    "territory": "TERRITORY {{label}}",
+    "walkSteps": "Walk {{steps}} steps to claim it",
+    "walkDistance": "Walk {{distance}} m to claim it",
+    "timeLimit": "Complete the challenge in {{minutes}} min",
+    "attack": "ATTACK",
+    "defend": "DEFEND"
   }
 }

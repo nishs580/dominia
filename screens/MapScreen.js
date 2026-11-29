@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Animated, Easing, PermissionsAndroid, Platform, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import ParcelPulseLayer from '../components/map/ParcelPulseLayer';
+import CaptureFillLayer from '../components/map/CaptureFillLayer';
+import TutorialMapMarks from '../components/map/TutorialMapMarks';
 import { useAuth } from '@clerk/clerk-expo';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -70,6 +72,8 @@ import RelocateSheet from '../components/RelocateSheet';
 import CoachMark from '../components/CoachMark';
 import { COACH_EVENTS, COACH_FLAG_NAMES, COACH_STEPS, coachReduce, initialCoachState } from '../lib/coachMarks';
 import { TUTORIAL_NAMES } from '../lib/onboardingFlow';
+import { getTutorialCard, onTutorialCard } from '../lib/tutorialMapStore';
+import { FIT_MS, boundsFromBbox, nextTutorialSelection, toLatLng, tutorialFitPadding } from '../lib/tutorialMapMarks';
 import { relocateTarget } from '../lib/relocate';
 import { PinIcon } from '../components/MapIcons';
 import { visibleMapLayers } from '../lib/mapLayers';
@@ -3064,6 +3068,61 @@ export default function MapScreen() {
     });
   };
 
+  // ── Core-loop cards on the real map (plan 2026-11-30-001 U4) ─────────────
+  // The deck (OnboardingTutorialLifecycle, in a Modal over this screen) says
+  // which card is up through lib/tutorialMapStore. Figma mode only. The card
+  // picks real parcels near the player, frames them above the sheet and
+  // TutorialMapMarks draws them; when the deck ends the marks clear and the
+  // camera returns to the player via recenter().
+  const [tutorialCard, setTutorialCardId] = useState(() => (figmaModeEarly ? getTutorialCard() : null));
+  useEffect(() => {
+    if (!figmaModeEarly) {
+      setTutorialCardId(null);
+      return undefined;
+    }
+    setTutorialCardId(getTutorialCard());
+    return onTutorialCard(setTutorialCardId);
+  }, [figmaModeEarly]);
+
+  // { cardId, parcels, bbox } | null. Re-picked when the card changes or the
+  // loaded features change (first fetch arriving), but kept as-is while its
+  // parcels stay loaded so viewport refetches never reshuffle the marks.
+  const [tutorialSelection, setTutorialSelection] = useState(null);
+  useEffect(() => {
+    const centre = toLatLng(lastUserCoord ?? homePin ?? fallbackCentre);
+    setTutorialSelection((prev) => nextTutorialSelection(prev, {
+      cardId: tutorialCard,
+      features: territories.features,
+      centre,
+    }));
+    // The centre is read when the card or features change; a moving player
+    // does not reshuffle the card's parcels.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tutorialCard, territories.features]);
+
+  // Frame each new selection above the card sheet. Marks didInitialCenter so
+  // the home-centering effect never yanks the camera back.
+  useEffect(() => {
+    const bounds = boundsFromBbox(tutorialSelection?.bbox);
+    if (!bounds || !cameraRef.current) return;
+    didInitialCenterRef.current = true;
+    cameraRef.current.fitBounds(bounds.ne, bounds.sw, tutorialFitPadding(winH), FIT_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tutorialSelection]);
+
+  // Deck ended (NEXT on the last card, SKIP, or the deck closing): back to
+  // the player, same target and zoom as LOCATE.
+  const prevTutorialCardRef = useRef(tutorialCard);
+  useEffect(() => {
+    const was = prevTutorialCardRef.current;
+    prevTutorialCardRef.current = tutorialCard;
+    if (was && !tutorialCard) {
+      didInitialCenterRef.current = true;
+      recenter();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tutorialCard]);
+
   // Figma map chrome and compact card (plan U11). legacy_tabs off mounts the
   // top bar, search and five-control rail; full_territory_sheet off mounts
   // TerritoryCard in place of TerritorySheet. Both on is today's map.
@@ -3537,7 +3596,18 @@ export default function MapScreen() {
             <ObjectivePulse />
           </MapboxGL.MarkerView>
         ) : null}
-        {celebration && celebrationStyles ? (
+        {/* Core-loop card marks (plan 2026-11-30-001 U4), Figma mode only.
+            Outside the territories ShapeSource: each mark owns its source. */}
+        {figmaModeEarly && tutorialCard ? <TutorialMapMarks selection={tutorialSelection} /> : null}
+        {/* A real claim success plays the end-goal card's capture fill
+            (plan 2026-11-30-001 U5, Figma mode); held / lost and legacy keep
+            the static flood. The clear timer above still unmounts it. */}
+        {celebration && figmaModeEarly && celebration.mode === 'captured' ? (
+          <CaptureFillLayer
+            parcels={[{ id: 'celebration', geometry: celebration.geojson }]}
+            idPrefix="celebration-capture"
+          />
+        ) : celebration && celebrationStyles ? (
           <MapboxGL.ShapeSource
             id="celebration"
             shape={{ type: 'Feature', properties: {}, geometry: celebration.geojson }}

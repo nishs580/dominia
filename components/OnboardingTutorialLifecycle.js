@@ -13,6 +13,9 @@
 // the last card, marks all five cards seen. The one-off demo claim
 // (screens/DemoClaimScreen) follows only when skip_demo_claim is off and this
 // player hasn't been through it on this device (DEMO_CLAIM_FLAG).
+//
+// While a card is up its id goes to lib/tutorialMapStore; MapScreen marks
+// that card's real parcels behind the sheet and recentres when it clears.
 
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Modal } from 'react-native';
@@ -23,9 +26,11 @@ import { useFlag } from '../lib/flags';
 import { getMe } from '../lib/meApi';
 import { navigationRef } from '../lib/navigation';
 import { hasFired, markFired, onWalkthroughFired } from '../lib/walkthroughFlags';
+import { clearTutorialCard, setTutorialCard } from '../lib/tutorialMapStore';
 import {
   DEMO_CLAIM_FLAG,
   STEPS,
+  TUTORIAL_CARDS,
   TUTORIAL_NAMES,
   TUTORIAL_PENDING_FLAG,
   initialState,
@@ -114,7 +119,21 @@ export default function OnboardingTutorialLifecycle() {
   }, [state.seq, state.effects, userId, skipDemoClaim]);
 
   const showing = state.step === STEPS.FTUE || state.step === STEPS.WELCOME || state.step === STEPS.TUTORIAL;
-  if (!(eligible && atMap && showing)) return null;
+  const visible = eligible && atMap && showing;
+
+  // Tell the map which core-loop card is up so it marks that card's real
+  // parcels (plan 2026-11-30-001 U4). Null on the FTUE / WELCOME steps, once
+  // the deck ends, while the Modal is hidden (off MainTabs) and on unmount.
+  const cardId = visible && state.step === STEPS.TUTORIAL
+    ? (TUTORIAL_CARDS[state.tutorialIndex] ?? TUTORIAL_CARDS[0]).id
+    : null;
+  useEffect(() => {
+    if (cardId) setTutorialCard(cardId);
+    else clearTutorialCard();
+  }, [cardId]);
+  useEffect(() => () => clearTutorialCard(), []);
+
+  if (!visible) return null;
 
   const skip = () => dispatch({ type: 'TUTORIAL_SKIP' });
 
