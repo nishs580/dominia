@@ -28,6 +28,7 @@ import * as Location from 'expo-location';
 import { Pedometer } from 'expo-sensors';
 import ChallengeMap from '../components/ChallengeMap';
 import ChallengeTerritoryTile from '../components/ChallengeTerritoryTile';
+import CountdownSweep from '../components/CountdownSweep';
 import ChallengeStatusScreen from '../components/ChallengeStatusScreen';
 import ChallengeResultOverlay from '../components/ChallengeResultOverlay';
 import CancelChallengeDialog from '../components/CancelChallengeDialog';
@@ -450,6 +451,14 @@ export default function DemoClaimScreen() {
             accessibilityLabel={`${t('activeClaim.statTimeLeft')} ${formatClock(timeLeftMs)}`}
           >
             <Text style={styles.traceTimeLabel}>{t('activeClaim.statTimeLeft')}</Text>
+            {/* Same decorative ring as the live claim (plan 2026-11-30-001 U6). */}
+            <CountdownSweep
+              shape="ring"
+              size={22}
+              until={state.windowExpiresAt}
+              windowMs={DEMO_WINDOW_MIN * 60000}
+              color={colors.lime}
+            />
             <Text style={styles.traceTimeValue}>{formatClock(timeLeftMs)}</Text>
           </View>
         ) : null}

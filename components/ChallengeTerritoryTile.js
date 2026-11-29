@@ -8,27 +8,16 @@
 //   defeat   red-outlined square, red glow, a black crack through it and a
 //            broken shield.
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Polygon, Polyline, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Polygon, Polyline, RadialGradient, Stop } from 'react-native-svg';
 import { colors } from '../lib/theme';
 import { useSvgId } from './ui/shared';
-import { sweepFraction, wedgePath } from '../lib/tutorialMotion';
+import CountdownSweep from './CountdownSweep';
 
 // Ready-screen sweep (Figma #refinement): a lighter wedge turns clockwise from
-// 12 o'clock over the arm window. ~10 fps is smooth at this size.
-const SWEEP_FRAME_MS = 100;
-
-function useSweep(until, windowMs) {
-  const [now, setNow] = useState(() => Date.now());
-  const active = until != null && windowMs > 0;
-  useEffect(() => {
-    if (!active) return undefined;
-    const id = setInterval(() => setNow(Date.now()), SWEEP_FRAME_MS);
-    return () => clearInterval(id);
-  }, [active]);
-  return active ? sweepFraction({ now, armExpiresAt: until, windowMs }) : 0;
-}
+// 12 o'clock over the arm window, drawn by the shared CountdownSweep (plan
+// 2026-11-30-001 U6) clipped to this square.
 
 const ANGLE_DEG = -27;
 
@@ -108,8 +97,6 @@ export default function ChallengeTerritoryTile({
 }) {
   const gradId = useSvgId('chtile');
   const glowId = useSvgId('chglow');
-  const clipId = useSvgId('chclip');
-  const sweep = useSweep(variant === 'blue' ? sweepUntil : null, sweepWindowMs);
   const c = size / 2;
   const a = (Math.abs(ANGLE_DEG) * Math.PI) / 180;
   // Half-side that fits the rotated square inside the box (with room for glow).
@@ -129,19 +116,10 @@ export default function ChallengeTerritoryTile({
             </LinearGradient>
           </Defs>
           <Polygon points={points} fill={`url(#${gradId})`} />
-          {sweep > 0 ? (
-            <>
-              <Defs>
-                <ClipPath id={clipId}>
-                  <Polygon points={points} />
-                </ClipPath>
-              </Defs>
-              <G clipPath={`url(#${clipId})`}>
-                <Path d={wedgePath(c, c, size, sweep)} fill="#6F8FFF" fillOpacity={0.45} />
-              </G>
-            </>
-          ) : null}
         </Svg>
+        {sweepUntil != null ? (
+          <CountdownSweep shape="square" until={sweepUntil} windowMs={sweepWindowMs} size={size} points={points} />
+        ) : null}
         {children}
       </View>
     );

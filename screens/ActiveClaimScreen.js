@@ -49,6 +49,7 @@ import CancelChallengeDialog from '../components/CancelChallengeDialog';
 import ConnectionBanner, { useConnectionLost } from '../components/ConnectionBanner';
 import ChallengeStatusScreen from '../components/ChallengeStatusScreen';
 import ChallengeTerritoryTile from '../components/ChallengeTerritoryTile';
+import CountdownSweep from '../components/CountdownSweep';
 import { CutCard, SlantButton, SlantTile } from '../components/ui';
 
 const GOLD_BISCUITS = require('../assets/figma/gold-biscuits.png');
@@ -1599,6 +1600,16 @@ export default function ActiveClaimScreen() {
                   accessibilityLabel={`${t('activeClaim.statTimeLeft')} ${formatTimeLeft(timeLeftMs)}`}
                 >
                   <Text style={styles.traceTimeLabel}>{t('activeClaim.statTimeLeft')}</Text>
+                  {/* Decorative ring draining clockwise over the walk window
+                      (plan 2026-11-30-001 U6); hidden when there is no
+                      window length (e.g. contests without walk_window_minutes). */}
+                  <CountdownSweep
+                    shape="ring"
+                    size={22}
+                    until={expiryMs}
+                    windowMs={Number(walkWindowMinutes) > 0 ? Number(walkWindowMinutes) * 60000 : 0}
+                    color={timeCritical ? AMBER : colors.lime}
+                  />
                   <Text style={[styles.traceTimeValue, timeCritical ? { color: AMBER } : null]}>
                     {formatClock(timeLeftMs)}
                   </Text>
