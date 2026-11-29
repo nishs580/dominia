@@ -9,7 +9,8 @@
 //     once (lib/onboardingFlow); the collect moment plays on the answer.
 //   - default export: the 'DailyReward' route, a modal over the map that
 //     AuthGate opens for a returning player whose reward for today is
-//     unclaimed. Collect claims at once.
+//     unclaimed — only with flag daily_reward_onboarding_only off (default on:
+//     Daily Rewards is onboarding-only). Collect claims at once.
 // Failures show retry / skip and never block the player.
 //
 // Collect moment (Figma #refinement): on `claimed` the biscuits pop and the

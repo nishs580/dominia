@@ -24,9 +24,16 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // map is up, so a slow or failing reward check never delays launch; any
 // failure means "don't show".
 async function offerDailyReward(getToken) {
+  // Onboarding-only (default): skip the network call entirely.
+  if (getFlag('daily_reward_onboarding_only')) return;
   const res = await getDailyReward({ clerkGetToken: getToken });
   if (!res.ok) return;
-  if (!shouldShowReturningReward({ figma: usesFigmaOnboarding(getFlag), hasOnboarded: true, reward: res.data })) return;
+  if (!shouldShowReturningReward({
+    figma: usesFigmaOnboarding(getFlag),
+    hasOnboarded: true,
+    reward: res.data,
+    onboardingOnly: getFlag('daily_reward_onboarding_only'),
+  })) return;
   if (!navigationRef.isReady()) return;
   const state = navigationRef.getRootState();
   // Only over the map: a push deep link or another flow may have moved on.
