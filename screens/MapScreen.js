@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Easing, PermissionsAndroid, Platform, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
-import ContestedPulseLayer from '../components/ContestedPulseLayer';
-import { RIM_WIDTH } from '../lib/mapPulse';
+import ParcelPulseLayer from '../components/map/ParcelPulseLayer';
 import { useAuth } from '@clerk/clerk-expo';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -2877,7 +2876,7 @@ export default function MapScreen() {
     [territories],
   );
   useEffect(() => {
-    // Figma mode draws a solid rim with ContestedPulseLayer instead of dashes.
+    // Figma mode draws a solid rim with ParcelPulseLayer instead of dashes.
     if (!hasContested || figmaModeEarly) return undefined;
     const id = setInterval(
       () => setSiegeDashStep((s) => (s + 1) % SIEGE_DASH_SEQUENCE.length),
@@ -2885,17 +2884,6 @@ export default function MapScreen() {
     );
     return () => clearInterval(id);
   }, [hasContested, figmaModeEarly]);
-
-  // Figma defend boards (07 Solo / 08 Alliance defend): a solid red rim over a
-  // soft red glow, with ContestedPulseLayer's ring pulsing out of the rim.
-  const contestedRimStyle = useMemo(
-    () => ({ lineColor: '#E34234', lineWidth: RIM_WIDTH, lineOpacity: 1, lineJoin: 'round', lineEmissiveStrength: 1.0 }),
-    [],
-  );
-  const contestedGlowStyle = useMemo(
-    () => ({ lineColor: '#E34234', lineWidth: 14, lineBlur: 10, lineOpacity: 0.45, lineEmissiveStrength: 1.0 }),
-    [],
-  );
 
   const contestedLineStyle = useMemo(
     () => ({
@@ -3483,13 +3471,7 @@ export default function MapScreen() {
           {/* Figma mode (defend boards): glow, pulse ring, solid rim. Legacy:
               marching siege dashes over an ink casing. */}
           {figmaModeEarly && hasContested ? (
-            <MapboxGL.LineLayer id="territories-contested-glow" filter={contestedFilter} style={contestedGlowStyle} />
-          ) : null}
-          {figmaModeEarly && hasContested ? (
-            <ContestedPulseLayer sourceID="territories" filter={contestedFilter} />
-          ) : null}
-          {figmaModeEarly && hasContested ? (
-            <MapboxGL.LineLayer id="territories-contested" filter={contestedFilter} style={contestedRimStyle} />
+            <ParcelPulseLayer idPrefix="territories-contested" sourceID="territories" filter={contestedFilter} />
           ) : null}
           {!figmaModeEarly ? (
             <MapboxGL.LineLayer id="territories-contested-casing" filter={contestedFilter} style={contestedCasingStyle} />

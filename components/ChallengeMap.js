@@ -11,7 +11,8 @@
 // opponent's progress (attack/defend, only when known) in red just inside
 // it, and an always-on slanted recenter tile. The territory alone is framed;
 // `onPannedChange` tells the screen when the player has moved the camera so
-// the centred percentage can hide (case 5).
+// the centred percentage can hide (case 5). The player's line and dot are
+// drawn by the shared PerimeterTraceLayer (plan 2026-11-30-001 U3).
 //
 // Borrows MapScreen's board language (basemap config, ink scrim, owner plate
 // opacity, puck seat/core) rather than mounting MapScreen, which is built for
@@ -28,7 +29,7 @@ import { challengeFill, geometryBounds } from '../lib/challengeFill';
 import { perimeterTrace } from '../lib/challengeScreen';
 import { colors } from '../lib/theme';
 import { SlantTile } from './ui';
-import PlayerPulse from './PlayerPulse';
+import PerimeterTraceLayer from './map/PerimeterTraceLayer';
 
 MapboxGL.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? '');
 
@@ -69,13 +70,6 @@ const PUCK_CORE_STYLE = {
 // Trace mode (Dominia-Temp boards).
 const TRACE_PLATE_STYLE = { fillColor: colors.action, fillOpacity: 0.32, fillEmissiveStrength: 1.0 };
 const TRACE_EDGE_STYLE = { lineColor: BONE, lineWidth: 1, lineOpacity: 0.35, lineEmissiveStrength: 1.0 };
-const TRACE_MINE_STYLE = {
-  lineColor: colors.lime,
-  lineWidth: 4,
-  lineCap: 'round',
-  lineJoin: 'miter',
-  lineEmissiveStrength: 1.0,
-};
 const TRACE_THEIRS_STYLE = {
   lineColor: colors.enemy,
   lineWidth: 3,
@@ -195,10 +189,6 @@ export default function ChallengeMap({
     () => (coord ? feature({ type: 'Point', coordinates: coord }) : null),
     [coord],
   );
-  const mine = useMemo(
-    () => (trace ? perimeterTrace(geometry, pctStep / 100) : null),
-    [trace, geometry, pctStep],
-  );
   // The opponent's line runs just inside the player's: the trace is pulled
   // a little toward the territory's centre so line and dot stay together.
   const theirs = useMemo(() => {
@@ -312,17 +302,16 @@ export default function ChallengeMap({
           </MapboxGL.ShapeSource>
         ) : null}
 
-        {mine?.line ? (
-          <MapboxGL.ShapeSource id="challenge-trace-mine" shape={feature(mine.line)}>
-            <MapboxGL.LineLayer id="challenge-trace-mine-line" style={TRACE_MINE_STYLE} />
-          </MapboxGL.ShapeSource>
-        ) : null}
-        {/* The player's dot at the head of their progress, pulsing like the
+        {/* The player's line and, at its head, their dot pulsing like the
             Figma progress-dot boards (plan 2026-11-28-003 U2). */}
-        {mine?.head ? (
-          <MapboxGL.MarkerView coordinate={mine.head} anchor={{ x: 0.5, y: 0.5 }} allowOverlap>
-            <PlayerPulse testID="challenge-player-pulse" />
-          </MapboxGL.MarkerView>
+        {trace && geometry ? (
+          <PerimeterTraceLayer
+            geometry={geometry}
+            fraction={pctStep / 100}
+            blink
+            idPrefix="challenge-trace-mine"
+            headTestID="challenge-player-pulse"
+          />
         ) : null}
 
         {playerShape && !trace ? (
