@@ -1648,6 +1648,7 @@ export default function ActiveClaimScreen() {
           secureState.phase === 'securing' ? (
             <ChallengeStatusScreen
               name={territoryName}
+              geojson={territoryGeojson}
               caption={verifyProgress?.walkedM != null && verifyProgress?.requiredM != null
                 ? t('claimSuccess.securingProgress', {
                     walked: Math.round(verifyProgress.walkedM),
@@ -1659,6 +1660,7 @@ export default function ActiveClaimScreen() {
           ) : (
             <ChallengeStatusScreen
               name={territoryName}
+              geojson={territoryGeojson}
               alert={t('activeClaim.figma.secureFailedTitle', { defaultValue: 'CLAIM NOT SECURED' })}
               caption={secureErrorMessage}
               pulse={false}
@@ -1685,6 +1687,7 @@ export default function ActiveClaimScreen() {
         {cancelling ? (
           <ChallengeStatusScreen
             name={territoryName}
+            geojson={territoryGeojson}
             caption={tr(header.cancelling)}
             bottomInset={insets.bottom}
           />
@@ -1693,6 +1696,7 @@ export default function ActiveClaimScreen() {
         {moment ? (
           <ChallengeResultOverlay
             moment={moment}
+            geojson={territoryGeojson}
             topInset={insets.top}
             bottomInset={insets.bottom}
             onContinue={() => navigation.navigate(...(claimMoment

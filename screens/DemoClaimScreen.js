@@ -485,15 +485,16 @@ export default function DemoClaimScreen() {
       </View>
 
       {phase === 'securing' ? (
-        <ChallengeStatusScreen name={name} caption={tr(header.securing)} bottomInset={insets.bottom} />
+        <ChallengeStatusScreen name={name} geojson={geometry} caption={tr(header.securing)} bottomInset={insets.bottom} />
       ) : null}
 
       {phase === 'cancelling' ? (
-        <ChallengeStatusScreen name={name} caption={tr(header.cancelling)} bottomInset={insets.bottom} />
+        <ChallengeStatusScreen name={name} geojson={geometry} caption={tr(header.cancelling)} bottomInset={insets.bottom} />
       ) : null}
 
       {phase === 'failed' ? (
         <ChallengeStatusScreen
+          geojson={geometry}
           name={name}
           alert={t('demoClaim.failedTitle', { defaultValue: "TIME'S UP" })}
           caption={t('demoClaim.failedBody', {
@@ -516,6 +517,7 @@ export default function DemoClaimScreen() {
       {claimedMoment ? (
         <ChallengeResultOverlay
           moment={claimedMoment}
+          geojson={geometry}
           topInset={insets.top}
           bottomInset={insets.bottom}
           onContinue={() => dispatch({ type: 'STATUS_DONE' })}

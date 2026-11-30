@@ -42,15 +42,16 @@ const MOMENT_COLORS = Object.freeze({
  * @param {Function} props.onContinue
  * @param {number}   [props.topInset]
  * @param {number}   [props.bottomInset]
+ * @param {object}   [props.geojson]  the parcel: its real outline replaces the square.
  */
-export default function ChallengeResultOverlay({ result, moment, onContinue, topInset = 0, bottomInset = 0 }) {
+export default function ChallengeResultOverlay({ result, moment, onContinue, topInset = 0, bottomInset = 0, geojson = null }) {
   if (moment) {
-    return <ChallengeMoment moment={moment} onContinue={onContinue} topInset={topInset} bottomInset={bottomInset} />;
+    return <ChallengeMoment moment={moment} onContinue={onContinue} topInset={topInset} bottomInset={bottomInset} geojson={geojson} />;
   }
   return <VictoryDefeatOverlay result={result} onContinue={onContinue} bottomInset={bottomInset} />;
 }
 
-function ChallengeMoment({ moment, onContinue, topInset, bottomInset }) {
+function ChallengeMoment({ moment, onContinue, topInset, bottomInset, geojson }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const fade = useRef(new Animated.Value(0)).current;
@@ -92,6 +93,7 @@ function ChallengeMoment({ moment, onContinue, topInset, bottomInset }) {
             size={tileSize}
             variant={moment.variant === 'victory' ? 'victory' : 'defeat'}
             style={styles.momentTile}
+            geojson={geojson}
           />
           <Text style={styles.momentTitle}>{title}</Text>
           <Text style={styles.momentBody}>

@@ -20,8 +20,9 @@ import { useSvgId } from './ui/shared';
  * @param {boolean} [props.pulse]      breathe the square while work is pending.
  * @param {React.ReactNode} [props.children]
  * @param {number} [props.bottomInset]
+ * @param {object|null} [props.geojson] the parcel: draws its real outline instead of the square.
  */
-export default function ChallengeStatusScreen({ name, caption, alert, pulse = true, children, bottomInset = 0 }) {
+export default function ChallengeStatusScreen({ name, caption, alert, pulse = true, children, bottomInset = 0, geojson = null }) {
   const scale = useRef(new Animated.Value(1)).current;
   const { width } = useWindowDimensions();
   const bgId = useSvgId('chstatus');
@@ -59,7 +60,7 @@ export default function ChallengeStatusScreen({ name, caption, alert, pulse = tr
       </View>
       <View style={styles.center} accessibilityLiveRegion="polite">
         <Animated.View style={{ transform: [{ scale }] }}>
-          <ChallengeTerritoryTile size={tileSize} variant="blue" />
+          <ChallengeTerritoryTile size={tileSize} variant="blue" geojson={geojson} />
         </Animated.View>
         {alert ? <Text style={styles.alert}>{alert}</Text> : null}
         {name ? (

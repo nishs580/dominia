@@ -7,13 +7,19 @@
 //   victory  lime-outlined square with a soft lime glow and a shield-check.
 //   defeat   red-outlined square, red glow, a black crack through it and a
 //            broken shield.
+//
+// With `geojson` (the claimed parcel), every variant draws the parcel's real
+// outline in place of the square (lib/territoryShape tileShapePath; plan
+// 2026-11-30 claim-status silhouette). No drawable geometry keeps the square.
+// The Ready countdown passes no geometry: its sweep is square-only.
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Polygon, Polyline, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, LinearGradient, Path, Polygon, Polyline, RadialGradient, Stop } from 'react-native-svg';
 import { colors } from '../lib/theme';
 import { useSvgId } from './ui/shared';
 import CountdownSweep from './CountdownSweep';
+import { tileShapePath } from '../lib/territoryShape';
 
 // Ready-screen sweep (Figma #refinement): a lighter wedge turns clockwise from
 // 12 o'clock over the arm window, drawn by the shared CountdownSweep (plan
@@ -35,6 +41,15 @@ function squarePoints(c, h) {
 function rot(c, x, y) {
   const a = (ANGLE_DEG * Math.PI) / 180;
   return [c + x * Math.cos(a) - y * Math.sin(a), c + x * Math.sin(a) + y * Math.cos(a)];
+}
+
+// Crack for a parcel outline: top to bottom of the tile box through its
+// centre, zig-zagging; clipped to the shape so it never spills outside.
+function shapeCrack(c, size) {
+  const h = size / 2;
+  return [[-0.05, -1], [0.08, -0.55], [-0.12, -0.2], [0.05, 0.15], [-0.08, 0.55], [0.04, 1]]
+    .map(([x, y]) => `${(c + x * h).toFixed(1)},${(c + y * h).toFixed(1)}`)
+    .join(' ');
 }
 
 function ShieldGlyph({ c, broken, color }) {
@@ -86,6 +101,8 @@ function ShieldGlyph({ c, broken, color }) {
  * @param {number|string|null} [props.sweepUntil]  Blue only: deadline (ms or ISO)
  *   the clockwise sweep runs to; it covers the tile when the deadline passes.
  * @param {number} [props.sweepWindowMs]  Length of the swept window (e.g. 60 000).
+ * @param {object|null} [props.geojson]  The parcel's Polygon / MultiPolygon:
+ *   draws its real outline instead of the square.
  */
 export default function ChallengeTerritoryTile({
   size = 220,
@@ -94,9 +111,16 @@ export default function ChallengeTerritoryTile({
   style,
   sweepUntil = null,
   sweepWindowMs = 0,
+  geojson = null,
 }) {
   const gradId = useSvgId('chtile');
   const glowId = useSvgId('chglow');
+  const clipId = useSvgId('chclip');
+  // The sweep is square-only, so a swept tile ignores the geometry.
+  const shape = useMemo(
+    () => (geojson && sweepUntil == null ? tileShapePath(geojson, size, variant) : null),
+    [geojson, size, variant, sweepUntil],
+  );
   const c = size / 2;
   const a = (Math.abs(ANGLE_DEG) * Math.PI) / 180;
   // Half-side that fits the rotated square inside the box (with room for glow).
@@ -115,7 +139,7 @@ export default function ChallengeTerritoryTile({
               <Stop offset="1" stopColor={colors.actionPressed} />
             </LinearGradient>
           </Defs>
-          <Polygon points={points} fill={`url(#${gradId})`} />
+          {shape ? <Path d={shape} fill={`url(#${gradId})`} strokeLinejoin="round" /> : <Polygon points={points} fill={`url(#${gradId})`} />}
         </Svg>
         {sweepUntil != null ? (
           <CountdownSweep shape="square" until={sweepUntil} windowMs={sweepWindowMs} size={size} points={points} />
@@ -143,12 +167,37 @@ export default function ChallengeTerritoryTile({
             <Stop offset="1" stopColor={tone} stopOpacity={0.04} />
           </RadialGradient>
         </Defs>
-        {/* Outer glow: a wide, faint stroke behind the outline. */}
-        <Polygon points={points} fill="none" stroke={tone} strokeOpacity={0.18} strokeWidth={14} strokeLinejoin="round" />
-        <Polygon points={points} fill={`url(#${glowId})`} stroke={tone} strokeWidth={2.5} />
-        {crack ? (
-          <Polyline points={crack} fill="none" stroke="#000000" strokeWidth={6} strokeLinejoin="miter" />
-        ) : null}
+        {shape ? (
+          <>
+            {/* The parcel's own outline: same glow, rim and crack as the square. */}
+            <Defs>
+              <ClipPath id={clipId}>
+                <Path d={shape} />
+              </ClipPath>
+            </Defs>
+            <Path d={shape} fill="none" stroke={tone} strokeOpacity={0.18} strokeWidth={14} strokeLinejoin="round" />
+            <Path d={shape} fill={`url(#${glowId})`} stroke={tone} strokeWidth={2.5} strokeLinejoin="round" />
+            {variant === 'defeat' ? (
+              <Polyline
+                points={shapeCrack(c, size)}
+                fill="none"
+                stroke="#000000"
+                strokeWidth={6}
+                strokeLinejoin="miter"
+                clipPath={`url(#${clipId})`}
+              />
+            ) : null}
+          </>
+        ) : (
+          <>
+            {/* Outer glow: a wide, faint stroke behind the outline. */}
+            <Polygon points={points} fill="none" stroke={tone} strokeOpacity={0.18} strokeWidth={14} strokeLinejoin="round" />
+            <Polygon points={points} fill={`url(#${glowId})`} stroke={tone} strokeWidth={2.5} />
+            {crack ? (
+              <Polyline points={crack} fill="none" stroke="#000000" strokeWidth={6} strokeLinejoin="miter" />
+            ) : null}
+          </>
+        )}
         <ShieldGlyph c={c} broken={variant === 'defeat'} color={tone} />
       </Svg>
     </View>
