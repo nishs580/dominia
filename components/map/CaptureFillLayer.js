@@ -15,7 +15,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import MapboxGL from '@rnmapbox/maps';
 import { FILL_HOLD_MS, FILL_STEP_MS, fillStep } from '../../lib/tutorialMotion';
-import { colors } from '../../lib/theme';
+import { TERRITORY_PALETTE } from '../../lib/territoryPalette';
 import { useReduceMotion } from '../ui/shared';
 
 // The count only changes every FILL_STEP_MS; ~20 fps keeps it on the beat.
@@ -30,7 +30,7 @@ function feature(geometry) {
 
 function fillStyle(on) {
   return {
-    fillColor: colors.lime,
+    fillColor: TERRITORY_PALETTE.yours,
     fillOpacity: on ? FILL_OPACITY : 0,
     fillOpacityTransition: FADE,
     fillEmissiveStrength: 1.0,
@@ -39,7 +39,7 @@ function fillStyle(on) {
 
 function lineStyle(on) {
   return {
-    lineColor: colors.lime,
+    lineColor: TERRITORY_PALETTE.yours,
     lineWidth: LINE_WIDTH,
     lineOpacity: on ? 1 : 0,
     lineOpacityTransition: FADE,

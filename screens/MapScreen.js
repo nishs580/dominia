@@ -73,6 +73,8 @@ import CoachMark from '../components/CoachMark';
 import { COACH_EVENTS, COACH_FLAG_NAMES, COACH_STEPS, coachReduce, initialCoachState } from '../lib/coachMarks';
 import { TUTORIAL_NAMES } from '../lib/onboardingFlow';
 import { getTutorialCard, onTutorialCard } from '../lib/tutorialMapStore';
+import { TERRITORY_PALETTE, openOutline } from '../lib/territoryPalette';
+import { shouldShowMapSearch } from '../lib/mapChrome';
 import { coachAnchorCoordinate, coachBubblePlacement, coachChipCoordinate, coachFitPadding, coachFrameBounds } from '../lib/coachFraming';
 import { FIT_MS, boundsFromBbox, nextTutorialSelection, toLatLng, tutorialFitPadding } from '../lib/tutorialMapMarks';
 import { relocateTarget } from '../lib/relocate';
@@ -161,18 +163,21 @@ const CLAIM_SOFT = colors.claimSoft;
 // feature carries `ownership` ('yours' | 'alliance' | 'enemy' | 'unclaimed')
 // and its `color` is derived from it here, so retuning the palette can never
 // misclassify ground. Layer expressions read `ownership` too.
+// Post-review palette (lib/territoryPalette): your ground and your alliance's
+// are ally blue, enemy red, open ground has no fill and a grey edge — green
+// only on the selected open parcel. One palette for every map, onboarding too.
 const OWNERSHIP_COLOR = {
-  yours: colors.self,
-  alliance: colors.alliance,
-  enemy: colors.enemy,
+  yours: TERRITORY_PALETTE.yours,
+  alliance: TERRITORY_PALETTE.alliance,
+  enemy: TERRITORY_PALETTE.enemy,
   unclaimed: UNCLAIMED,
 };
 const ownershipColourExpression = (fallback) => [
   'match',
   ['get', 'ownership'],
-  'yours', colors.self,
-  'alliance', colors.alliance,
-  'enemy', colors.enemy,
+  'yours', TERRITORY_PALETTE.yours,
+  'alliance', TERRITORY_PALETTE.alliance,
+  'enemy', TERRITORY_PALETTE.enemy,
   fallback,
 ];
 
@@ -418,7 +423,7 @@ function TerritorySheet({ territory, onClose, userId, onTerritoriesRefetched, on
 
   // Top border colour reflects territory state
   let topBorderColour = 'rgba(253,253,253,0.30)'; // unclaimed default (Slate)
-  if (isOwnTerritory) topBorderColour = colors.self;
+  if (isOwnTerritory) topBorderColour = TERRITORY_PALETTE.yours;
   else if (isAllianceTerritory) topBorderColour = colors.alliance;
   else if (isOwned) topBorderColour = colors.enemy;
 
@@ -1641,11 +1646,13 @@ export default function MapScreen() {
   }, [heldCount, spine, maybeShowNotifPrime, navigation, userId]);
 
   const objectiveFillStyle = useMemo(
-    () => ({ fillColor: '#FDFDFD', fillOpacity: 0.06, fillEmissiveStrength: 1.0 }),
+    () => ({ fillColor: '#FDFDFD', fillOpacity: 0, fillEmissiveStrength: 1.0 }),
     [],
   );
   const objectiveLineStyle = useMemo(
-    () => ({ lineColor: '#FDFDFD', lineWidth: 2.6, lineDasharray: [2, 1.6], lineOpacity: 1, lineEmissiveStrength: 1.0 }),
+    // Post-review: the onboarding target is open ground the player is pointed
+    // at — blank, with the selected-open green edge (dashed until tapped).
+    () => ({ lineColor: openOutline(true), lineWidth: 2.6, lineDasharray: [2, 1.6], lineOpacity: 1, lineEmissiveStrength: 1.0 }),
     [],
   );
 
@@ -2592,7 +2599,7 @@ export default function MapScreen() {
       // board, and the road web has been taken down to open the value gap.
       // Held ground stays unmistakable — casing, hatch and a near-solid plate
       // that open ground never has.
-      lineColor: SLATE2,
+      lineColor: TERRITORY_PALETTE.openOutline,
       lineWidth: 2.6,
       // Full strength by the default opening zoom (14) — in a city where
       // nothing is held yet the parcel grid is the board. Gone by the
@@ -2623,15 +2630,13 @@ export default function MapScreen() {
   // only"; this is a deliberate, documented departure under the DESIGN.md
   // Map-Layer Exception, held far below owned ground (36–44%) so it can never
   // be mistaken for ownership.
+  // Post-review: open ground is blank — no face, only its grey edge. The
+  // layer stays (near-zero opacity) so a tap inside an open parcel still hits
+  // it and opens its card.
   const openFillStyle = useMemo(
     () => ({
       fillColor: SLATE2,
-      fillOpacity: [
-        'interpolate', ['linear'], ['zoom'],
-        11.5, 0,
-        12.5, 0.05,
-        14, 0.10,
-      ],
+      fillOpacity: 0.01,
       fillEmissiveStrength: 1.0,
     }),
     [],
@@ -2952,7 +2957,7 @@ export default function MapScreen() {
       ],
       fillOpacity: [
         'case',
-        ['==', ['get', 'ownership'], 'unclaimed'], 0.06,
+        ['==', ['get', 'ownership'], 'unclaimed'], 0,
         // Dominia-Temp pop-up states: the selected parcel keeps a light
         // tint and is carried by its glowing outline, not a flood fill.
         figmaModeEarly ? 0.12 : 0.55,
@@ -2967,9 +2972,9 @@ export default function MapScreen() {
   // clearly against the dark ground (it was washing out on the old light style).
   const selectedGlowStyle = useMemo(
     () => ({
-      lineColor: ownershipColourExpression('#FDFDFD'),
+      lineColor: ownershipColourExpression(openOutline(true)),
       lineWidth: 9,
-      lineOpacity: ['case', ['==', ['get', 'ownership'], 'unclaimed'], 0.12, 0.45],
+      lineOpacity: ['case', ['==', ['get', 'ownership'], 'unclaimed'], 0.3, 0.45],
       lineBlur: 6,
       lineEmissiveStrength: 1.0,
     }),
@@ -2988,11 +2993,11 @@ export default function MapScreen() {
     }),
     [],
   );
+  // Post-review: the selected open parcel stays blank with a green outline.
   const selectedOpenLineStyle = useMemo(
     () => ({
-      lineColor: '#FDFDFD',
-      lineWidth: 2.4,
-      lineDasharray: [2, 1.6],
+      lineColor: openOutline(true),
+      lineWidth: 3.2,
       lineOpacity: 1,
       lineEmissiveStrength: 1.0,
     }),
@@ -3049,6 +3054,7 @@ export default function MapScreen() {
   const multiResourceOn = useFlag('multi_resource_economy');
   const sitrepOn = useFlag('sitrep_card');
   const hideFirstClaimBanner = useFlag('hide_first_claim_banner');
+  const hideRelocate = useFlag('hide_relocate_button');
   const battleChipsOn = useFlag('battle_chips');
   const homeBasesOn = useFlag('home_bases');
   const streaksOn = useFlag('streaks');
@@ -3707,6 +3713,13 @@ export default function MapScreen() {
           playerName={myPlayer?.username ?? ''}
           onSelectSearchResult={handleSearchSelect}
           onSearchActiveChange={setSearchActive}
+          showSearch={shouldShowMapSearch({
+            figmaChrome,
+            tutorialDone,
+            spineActive,
+            coachStep: coach.step,
+            objectiveActive,
+          })}
         />
       ) : null}
       </View>
@@ -3741,9 +3754,10 @@ export default function MapScreen() {
             // Dominia-Temp key (plan U5, Figma case 6): outlined squares,
             // no header.
             ? [
-                { key: 'yours', fill: 'transparent', border: colors.self, label: t('map.legendTemp.yours', { defaultValue: 'Your Territory' }) },
-                { key: 'alliance', fill: 'transparent', border: colors.alliance, label: t('map.legendTemp.alliance', { defaultValue: 'Alliance Territory' }) },
-                { key: 'theirs', fill: 'transparent', border: colors.enemy, label: t('map.legendTemp.enemy', { defaultValue: "Enemy's Territory" }) },
+                { key: 'yours', fill: 'transparent', border: TERRITORY_PALETTE.yours, label: t('map.legendTemp.yours', { defaultValue: 'Your Territory' }) },
+                { key: 'alliance', fill: 'transparent', border: TERRITORY_PALETTE.alliance, label: t('map.legendTemp.alliance', { defaultValue: 'Alliance Territory' }) },
+                { key: 'theirs', fill: 'transparent', border: TERRITORY_PALETTE.enemy, label: t('map.legendTemp.enemy', { defaultValue: "Enemy's Territory" }) },
+                { key: 'unclaimed', fill: 'transparent', border: TERRITORY_PALETTE.openOutline, label: t('map.legendTemp.unclaimed', { defaultValue: 'Unoccupied' }) },
               ]
             : [
             { key: 'yours', fill: CLAIM_SOFT, border: CLAIM, label: t('map.legendYours') },
@@ -3794,7 +3808,7 @@ export default function MapScreen() {
         />
       )}
       {/* Figma C1: RELOCATE (bottom-left) opens the Relocate sheet (C9/C10). */}
-      {figmaChrome && !flightActive && selected == null && !coachActive ? (
+      {figmaChrome && !hideRelocate && !flightActive && selected == null && !coachActive ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('map.relocate.buttonA11y', { defaultValue: 'Jump the map to one of your territories' })}

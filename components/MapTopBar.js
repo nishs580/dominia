@@ -25,7 +25,9 @@ import { colors, fonts } from '../lib/theme';
 
 const PILL_HEIGHT = 36;
 
-export default function MapTopBar({ gold, level, playerName, onSelectSearchResult, onSearchActiveChange }) {
+// `showSearch` false hides the territory search (post-review: through the
+// onboarding capture; lib/mapChrome shouldShowMapSearch).
+export default function MapTopBar({ gold, level, playerName, onSelectSearchResult, onSearchActiveChange, showSearch = true }) {
   const { t } = useTranslation();
   const [searchActive, setSearchActive] = useState(false);
   const [dismissKey, setDismissKey] = useState(0);
@@ -76,11 +78,13 @@ export default function MapTopBar({ gold, level, playerName, onSelectSearchResul
           ) : null}
         </View>
       </View>
-      <TerritorySearch
-        onSelect={onSelectSearchResult}
-        onActiveChange={onActiveChange}
-        dismissKey={dismissKey}
-      />
+      {showSearch ? (
+        <TerritorySearch
+          onSelect={onSelectSearchResult}
+          onActiveChange={onActiveChange}
+          dismissKey={dismissKey}
+        />
+      ) : null}
     </View>
   );
 }

@@ -4,11 +4,14 @@
 // child, outside the territories ShapeSource, after the territory layers so
 // the marks draw on top. Every layer here owns its source.
 //
-//   howToStart    blue rim + pulse on each parcel, "TERRITORY A" label with
-//                 steps to claim and time limit
-//   claiming      blue plate + the looping lime trace with a blinking head
-//   attackDefend  red pulse + ATTACK, blue pulse + DEFEND
-//   endGoal       parcels filling green one after another, looping
+//   howToStart    green rim + pulse on each open parcel (the selected-open
+//                 treatment), "TERRITORY A" label with steps and time limit
+//   claiming      the open parcel stays blank under the looping green trace
+//   attackDefend  red pulse + ATTACK, ally-blue pulse + DEFEND
+//   endGoal       parcels filling ally blue (becoming yours) one by one
+//
+// Colours follow lib/territoryPalette (post-review): open ground blank with a
+// green edge when singled out, your / ally ground blue, enemy red.
 //   territories   nothing (the card is about territories in general)
 //
 // Reduce Motion: each layer shows its own resting frame.
@@ -22,13 +25,7 @@ import PerimeterTraceLayer from './PerimeterTraceLayer';
 import CaptureFillLayer from './CaptureFillLayer';
 import { startLabelStats } from '../../lib/tutorialMapMarks';
 import { colors, fonts } from '../../lib/theme';
-
-// Same plate as the live claim's trace board (components/ChallengeMap.js).
-const PLATE_STYLE = { fillColor: colors.action, fillOpacity: 0.32, fillEmissiveStrength: 1.0 };
-
-function feature(geometry) {
-  return { type: 'Feature', properties: {}, geometry };
-}
+import { TERRITORY_PALETTE, openOutline } from '../../lib/territoryPalette';
 
 function lngLat(c) {
   return [c.lng, c.lat];
@@ -82,7 +79,7 @@ export default function TutorialMapMarks({ selection }) {
             <ParcelPulseLayer
               key={`start-${p.id}`}
               idPrefix={`tutorial-start-${p.label ?? p.id}`}
-              color={colors.action}
+              color={openOutline(true)}
               geometry={p.geometry}
             />
           ))}
@@ -98,9 +95,6 @@ export default function TutorialMapMarks({ selection }) {
       const p = parcels[0];
       return (
         <>
-          <MapboxGL.ShapeSource id="tutorial-claim-plate" shape={feature(p.geometry)}>
-            <MapboxGL.FillLayer id="tutorial-claim-plate-fill" style={PLATE_STYLE} />
-          </MapboxGL.ShapeSource>
           <PerimeterTraceLayer loop blink geometry={p.geometry} idPrefix="tutorial-trace" />
         </>
       );
@@ -115,7 +109,7 @@ export default function TutorialMapMarks({ selection }) {
             <ParcelPulseLayer idPrefix="tutorial-attack" color={colors.enemy} geometry={attack.geometry} />
           ) : null}
           {defend ? (
-            <ParcelPulseLayer idPrefix="tutorial-defend" color={colors.action} geometry={defend.geometry} />
+            <ParcelPulseLayer idPrefix="tutorial-defend" color={TERRITORY_PALETTE.yours} geometry={defend.geometry} />
           ) : null}
           {attack ? (
             <MapboxGL.MarkerView coordinate={lngLat(attack.centroid)} anchor={{ x: 0.5, y: 0.5 }} allowOverlap>
@@ -124,7 +118,7 @@ export default function TutorialMapMarks({ selection }) {
           ) : null}
           {defend ? (
             <MapboxGL.MarkerView coordinate={lngLat(defend.centroid)} anchor={{ x: 0.5, y: 0.5 }} allowOverlap>
-              <RoleLabel text={t('tutorialMap.defend', { defaultValue: 'DEFEND' })} color={colors.action} />
+              <RoleLabel text={t('tutorialMap.defend', { defaultValue: 'DEFEND' })} color={TERRITORY_PALETTE.yours} />
             </MapboxGL.MarkerView>
           ) : null}
         </>
