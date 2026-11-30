@@ -3659,7 +3659,7 @@ export default function MapScreen() {
           </MapboxGL.MarkerView>
         ) : null}
         {coachChipCoord && selected == null ? (
-          <MapboxGL.MarkerView coordinate={coachChipCoord} anchor={{ x: 0, y: 1 }} allowOverlap>
+          <MapboxGL.MarkerView coordinate={coachChipCoord} anchor={{ x: 0.5, y: 1 }} allowOverlap>
             <View style={styles.coachChip} pointerEvents="none">
               <Text style={styles.coachChipText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {t('map.coach.targetChip', {
@@ -3867,8 +3867,7 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   // Coach B2 name · distance chip by the framed target (Figma 67:710).
   coachChip: {
-    marginLeft: 6,
-    marginBottom: 6,
+    marginBottom: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
     backgroundColor: 'rgba(40,40,44,0.92)',
