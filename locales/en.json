@@ -1765,7 +1765,8 @@
       "skip": "SKIP",
       "skipA11y": "Skip the map guide",
       "firstTerritoryBodyTemp": "Let's capture your first territory. Tap on the territory to see its details.",
-      "tapToContinueTemp": "TAP TO CONTINUE »"
+      "tapToContinueTemp": "TAP TO CONTINUE »",
+      "targetChip": "{{name}} · {{distance}}"
     },
     "legendTemp": {
       "alliance": "Alliance Territory",

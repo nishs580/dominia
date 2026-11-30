@@ -13,7 +13,7 @@ import { startContest } from '../lib/contestWalkApi';
 import { abandonTerritory } from '../lib/territoryApi';
 import { developTerritory } from '../lib/developApi';
 import { supabase } from '../lib/supabase';
-import { colors } from '../lib/theme';
+import { colors, fonts } from '../lib/theme';
 import * as F from '../lib/formulas';
 import {
   developmentName,
@@ -73,6 +73,7 @@ import CoachMark from '../components/CoachMark';
 import { COACH_EVENTS, COACH_FLAG_NAMES, COACH_STEPS, coachReduce, initialCoachState } from '../lib/coachMarks';
 import { TUTORIAL_NAMES } from '../lib/onboardingFlow';
 import { getTutorialCard, onTutorialCard } from '../lib/tutorialMapStore';
+import { coachAnchorCoordinate, coachBubblePlacement, coachChipCoordinate, coachFitPadding, coachFrameBounds } from '../lib/coachFraming';
 import { FIT_MS, boundsFromBbox, nextTutorialSelection, toLatLng, tutorialFitPadding } from '../lib/tutorialMapMarks';
 import { relocateTarget } from '../lib/relocate';
 import { PinIcon } from '../components/MapIcons';
@@ -130,6 +131,8 @@ const CITY_CENTRES = {
   'Saint Petersburg': FALLBACK_CENTRE_SAINT_PETERSBURG,
 };
 const INITIAL_ZOOM = 14;
+// Coach B2 camera fit (plan 2026-11-30-003).
+const COACH_FIT_MS = 700;
 
 // Beat 1 camera hook (first-claim spine): city-wide open, a beat of stillness,
 // then one flight down to the home pin + objective. No copy over the move.
@@ -1257,6 +1260,7 @@ export default function MapScreen() {
     : FALLBACK_CENTRE_BENGALURU;
   const cameraRef = useRef(null);
   const mapRef = useRef(null);
+  const coachRemeasureRef = useRef(null);
   const idleTimeoutRef = useRef(null);
   const abortControllerRef = useRef(null);
   const abortControllerStartRef = useRef(0);
@@ -2166,6 +2170,8 @@ export default function MapScreen() {
   }, [myPlayer?.alliance_id, fetchTerritoriesForViewport, fetchBasesForViewport]);
 
   const onCameraChanged = useCallback((state) => {
+    // Coach B2 keeps its bubble under the framed target as the camera moves.
+    coachRemeasureRef.current?.();
     if (state?.gestures?.isGestureActive === true) {
       userMovedCameraRef.current = true;
       // Panning the map is a sign the player is done with the colour key.
@@ -3291,6 +3297,61 @@ export default function MapScreen() {
     }
   }, [coach.step, objectiveSelected, objectiveActive, dispatchCoach]);
 
+  // B2 framing (Figma 67:710; plan 2026-11-30-003): on entering "tap the
+  // territory", fit the camera to the first-claim target — with the player
+  // when they are close — in the upper part of the screen, then keep the
+  // bubble under the target's lower edge. The deck's end-of-cards recentre
+  // runs earlier, so this always wins.
+  const coachOnTarget = figmaChrome && coach.step === COACH_STEPS.TAP_TERRITORY && objectiveActive && !defendModel;
+  const coachGeometry = coachOnTarget ? objectiveFeature?.geometry ?? null : null;
+  const [coachAnchor, setCoachAnchor] = useState(null);
+  useEffect(() => {
+    if (!coachGeometry) {
+      setCoachAnchor(null);
+      coachRemeasureRef.current = null;
+      return undefined;
+    }
+    const anchorCoord = coachAnchorCoordinate(coachGeometry);
+    let alive = true;
+    let pending = null;
+    const measure = async () => {
+      if (!alive || !mapRef.current || !anchorCoord) return;
+      try {
+        const point = await mapRef.current.getPointInView(anchorCoord);
+        if (alive) setCoachAnchor(coachBubblePlacement({ point, winW, winH }));
+      } catch {
+        if (alive) setCoachAnchor(null);
+      }
+    };
+    coachRemeasureRef.current = () => {
+      if (pending) return;
+      pending = setTimeout(() => {
+        pending = null;
+        measure();
+      }, 60);
+    };
+    const player = lastUserCoord ?? homePin ?? null;
+    const bounds = coachFrameBounds({
+      geometry: coachGeometry,
+      player: player ? { lng: player[0], lat: player[1] } : null,
+    });
+    if (bounds && cameraRef.current) {
+      didInitialCenterRef.current = true;
+      cameraRef.current.fitBounds(bounds.ne, bounds.sw, coachFitPadding(winH), COACH_FIT_MS);
+    }
+    const settle = setTimeout(measure, COACH_FIT_MS + 80);
+    return () => {
+      alive = false;
+      clearTimeout(settle);
+      if (pending) clearTimeout(pending);
+      coachRemeasureRef.current = null;
+    };
+    // Re-frame only when B2 starts or its target changes, not on every
+    // player-position tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coachGeometry, winW, winH]);
+  const coachChipCoord = coachGeometry ? coachChipCoordinate(coachGeometry) : null;
+
   // ── Relocate (Updated UX C9/C10, plan U8), Figma mode only ───────────────
   const [relocateOpen, setRelocateOpen] = useState(false);
   const ownFeatures = useMemo(
@@ -3597,6 +3658,19 @@ export default function MapScreen() {
             <ObjectivePulse />
           </MapboxGL.MarkerView>
         ) : null}
+        {coachChipCoord && selected == null ? (
+          <MapboxGL.MarkerView coordinate={coachChipCoord} anchor={{ x: 0, y: 1 }} allowOverlap>
+            <View style={styles.coachChip} pointerEvents="none">
+              <Text style={styles.coachChipText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                {t('map.coach.targetChip', {
+                  defaultValue: '{{name}} · {{distance}}',
+                  name: String(target?.name ?? '').toUpperCase(),
+                  distance: formatWalkDistance(target?.distance_m).toUpperCase(),
+                })}
+              </Text>
+            </View>
+          </MapboxGL.MarkerView>
+        ) : null}
         {/* Core-loop card marks (plan 2026-11-30-001 U4), Figma mode only.
             Outside the territories ShapeSource: each mark owns its source. */}
         {figmaModeEarly && tutorialCard ? <TutorialMapMarks selection={tutorialSelection} /> : null}
@@ -3759,6 +3833,7 @@ export default function MapScreen() {
       {figmaChrome && (coach.step === COACH_STEPS.SIDE_PANEL || coach.step === COACH_STEPS.TAP_TERRITORY) && !defendModel ? (
         <CoachMark
           step={coach.step}
+          anchor={coach.step === COACH_STEPS.TAP_TERRITORY ? coachAnchor : null}
           onContinue={() => dispatchCoach(COACH_EVENTS.NEXT)}
           onSkip={() => dispatchCoach(COACH_EVENTS.SKIP)}
         />
@@ -3790,6 +3865,24 @@ export default function MapScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Coach B2 name · distance chip by the framed target (Figma 67:710).
+  coachChip: {
+    marginLeft: 6,
+    marginBottom: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: 'rgba(40,40,44,0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(253,253,253,0.16)',
+    transform: [{ skewX: '-12deg' }],
+  },
+  coachChipText: {
+    fontFamily: fonts.action,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    color: colors.white,
+    transform: [{ skewX: '12deg' }],
+  },
   screen: {
     flex: 1,
     flexDirection: 'column',

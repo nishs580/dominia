@@ -12,7 +12,10 @@
 //                 pointer up at it. A tap anywhere continues.
 //   tapTerritory  B2: no scrim (the map stays tappable — tapping the
 //                 highlighted territory is how this step advances); the
-//                 bubble and progress dashes only.
+//                 bubble and progress dashes only. MapScreen frames the
+//                 target and passes `anchor` ({ top, pointerLeft }, from
+//                 lib/coachFraming) so the bubble sits under it, pointer up
+//                 (Figma 67:710); without one it falls back to the bottom.
 //   card          B3: CoachBubble, rendered by TerritoryCard just above it,
 //                 pointer down at the card.
 //
@@ -54,12 +57,14 @@ function ProgressDashes({ step }) {
 
 // White bubble with a pointer: 'up' sits on top (pointing at what is above),
 // 'down' below. `align` places the pointer along the edge.
-function Bubble({ children, pointer = 'up', align = 'right', style }) {
+function Bubble({ children, pointer = 'up', align = 'right', pointerLeft = null, style }) {
   const tip = (
     <View
       style={[
         styles.pointer,
-        align === 'right' ? styles.pointerRight : align === 'left' ? styles.pointerLeft : styles.pointerCenter,
+        pointerLeft != null
+          ? { alignSelf: 'flex-start', marginLeft: pointerLeft }
+          : align === 'right' ? styles.pointerRight : align === 'left' ? styles.pointerLeft : styles.pointerCenter,
       ]}
     />
   );
@@ -72,7 +77,7 @@ function Bubble({ children, pointer = 'up', align = 'right', style }) {
   );
 }
 
-export default function CoachMark({ step, onContinue, onSkip }) {
+export default function CoachMark({ step, onContinue, onSkip, anchor = null }) {
   const { t } = useTranslation();
 
   const body = step === 'sidePanel'
@@ -126,7 +131,12 @@ export default function CoachMark({ step, onContinue, onSkip }) {
 
   return (
     <View style={styles.passThrough} pointerEvents="box-none">
-      <Bubble pointer="up" align="center" style={styles.territoryBubble}>
+      <Bubble
+        pointer="up"
+        align="center"
+        pointerLeft={anchor ? anchor.pointerLeft : null}
+        style={anchor ? [styles.territoryBubbleAnchored, { top: anchor.top }] : styles.territoryBubble}
+      >
         <Text style={styles.bubbleText} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite">
           {body}
         </Text>
@@ -181,6 +191,12 @@ const styles = StyleSheet.create({
     left: 32,
     right: 32,
     bottom: 96,
+  },
+  // Under the framed target (top and pointer from lib/coachFraming).
+  territoryBubbleAnchored: {
+    position: 'absolute',
+    left: 32,
+    right: 32,
   },
   bubble: {
     backgroundColor: BUBBLE_BG,
