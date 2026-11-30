@@ -321,7 +321,7 @@ export default function DemoClaimScreen() {
         >
           <PopupSurface>
             <View style={styles.popupHeader}>
-              <TerritorySwatch tone="blue" />
+              <TerritorySwatch tone="blue" geojson={geometry} ownership="unclaimed" />
               <View style={styles.popupHeaderText}>
                 <PopupEyebrow text={t('demoClaim.unclaimed', { defaultValue: 'UNCLAIMED' })} color={colors.muted2} />
                 <Text style={styles.popupName} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityRole="header">

@@ -50,6 +50,8 @@ export function useCountdownSweep(until, windowMs) {
  * @param {'square'|'ring'} [props.shape]
  * @param {number} [props.size]             Box side in pt (square: the tile's box).
  * @param {string} [props.points]           Square only: the polygon to clip to.
+ * @param {string} [props.clipD]            Square only: an SVG path to clip to
+ *   instead of `points` (the parcel's real outline on the Ready tile).
  * @param {string} [props.color]            Wedge colour (square default #6F8FFF, ring lime).
  * @param {object} [props.style]
  */
@@ -59,6 +61,7 @@ export default function CountdownSweep({
   shape = 'ring',
   size = 22,
   points = null,
+  clipD = null,
   color,
   style,
 }) {
@@ -68,7 +71,7 @@ export default function CountdownSweep({
   const c = size / 2;
 
   if (shape === 'square') {
-    if (!(elapsed > 0) || !points) return null;
+    if (!(elapsed > 0) || (!points && !clipD)) return null;
     return (
       <View
         pointerEvents="none"
@@ -79,7 +82,7 @@ export default function CountdownSweep({
         <Svg width={size} height={size}>
           <Defs>
             <ClipPath id={clipId}>
-              <Polygon points={points} />
+              {clipD ? <Path d={clipD} /> : <Polygon points={points} />}
             </ClipPath>
           </Defs>
           <G clipPath={`url(#${clipId})`}>

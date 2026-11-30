@@ -11,7 +11,7 @@
 // With `geojson` (the claimed parcel), every variant draws the parcel's real
 // outline in place of the square (lib/territoryShape tileShapePath; plan
 // 2026-11-30 claim-status silhouette). No drawable geometry keeps the square.
-// The Ready countdown passes no geometry: its sweep is square-only.
+// The Ready countdown's sweep clips to the same outline.
 
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -116,10 +116,9 @@ export default function ChallengeTerritoryTile({
   const gradId = useSvgId('chtile');
   const glowId = useSvgId('chglow');
   const clipId = useSvgId('chclip');
-  // The sweep is square-only, so a swept tile ignores the geometry.
   const shape = useMemo(
-    () => (geojson && sweepUntil == null ? tileShapePath(geojson, size, variant) : null),
-    [geojson, size, variant, sweepUntil],
+    () => (geojson ? tileShapePath(geojson, size, variant) : null),
+    [geojson, size, variant],
   );
   const c = size / 2;
   const a = (Math.abs(ANGLE_DEG) * Math.PI) / 180;
@@ -142,7 +141,14 @@ export default function ChallengeTerritoryTile({
           {shape ? <Path d={shape} fill={`url(#${gradId})`} strokeLinejoin="round" /> : <Polygon points={points} fill={`url(#${gradId})`} />}
         </Svg>
         {sweepUntil != null ? (
-          <CountdownSweep shape="square" until={sweepUntil} windowMs={sweepWindowMs} size={size} points={points} />
+          <CountdownSweep
+            shape="square"
+            until={sweepUntil}
+            windowMs={sweepWindowMs}
+            size={size}
+            points={shape ? null : points}
+            clipD={shape}
+          />
         ) : null}
         {children}
       </View>

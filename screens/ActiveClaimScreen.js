@@ -1343,7 +1343,13 @@ export default function ActiveClaimScreen() {
         <ChallengeHeader eyebrow={trr(header.eyebrow)} name={territoryName} />
 
         <View style={styles.readyTileWrap}>
-          <ChallengeTerritoryTile size={tileSize} variant="blue" sweepUntil={armExpiryMs} sweepWindowMs={ARM_WINDOW_MS}>
+          <ChallengeTerritoryTile
+            size={tileSize}
+            variant="blue"
+            geojson={territoryGeojson}
+            sweepUntil={armExpiryMs}
+            sweepWindowMs={ARM_WINDOW_MS}
+          >
             <View
               style={styles.readyTileInner}
               accessible

@@ -29,6 +29,8 @@ import { CutCard, SlantButton, SlantTile } from './ui';
 import { BUSY_LABEL, CARD_COPY, territoryCardModel, territoryOwnership } from '../lib/territoryCard';
 import { formatWalkDistance } from '../lib/firstClaimApi';
 import { getTerritoryHistoryStats } from '../lib/territory';
+import { tileShapePath } from '../lib/territoryShape';
+import { swatchStyle } from '../lib/territoryPalette';
 import { cutCornerPoints } from '../lib/slantGeometry';
 import { colors, fonts } from '../lib/theme';
 import { useLayoutSize } from './ui/shared';
@@ -48,10 +50,14 @@ function tc(t, copy, params) {
   return t(copy.key, { defaultValue: copy.defaultValue, ...params });
 }
 
-// Square territory swatch at the card's left: a slanted tile with a blue
+// Territory swatch at the card's left. With `geojson` it is the parcel's real
+// outline in the post-review palette (lib/territoryPalette swatchStyle: open
+// ground blank + green, yours / ally blue, enemy red), the flag mark kept on
+// enemy ground. Without drawable geometry: the slanted tile with a blue
 // gradient, or a red tile with a white mark (flag on enemy ground, shield on
 // a defend pop-up).
-export function TerritorySwatch({ tone = 'blue', mark = null, size = 44 }) {
+export function TerritorySwatch({ tone = 'blue', mark = null, size = 44, geojson = null, ownership = null }) {
+  const outline = useMemo(() => (geojson ? tileShapePath(geojson, size, 'swatch') : null), [geojson, size]);
   const red = tone === 'red';
   const inset = Math.round(size * 0.16);
   const points = `${inset},0 ${size},${inset} ${size - inset},${size} 0,${size - inset}`;
@@ -67,7 +73,17 @@ export function TerritorySwatch({ tone = 'blue', mark = null, size = 44 }) {
             <Stop offset="1" stopColor={red ? '#5A1410' : colors.actionDeep} />
           </LinearGradient>
         </Defs>
-        <Polygon points={points} fill={`url(#${gradId})`} />
+        {outline ? (
+          <Path
+            d={outline}
+            fill={swatchStyle(ownership).fill}
+            stroke={swatchStyle(ownership).stroke}
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+        ) : (
+          <Polygon points={points} fill={`url(#${gradId})`} />
+        )}
         {mark === 'flag' ? (
           <Path
             transform={`translate(${off} ${off}) scale(${glyph / 24})`}
@@ -234,6 +250,8 @@ export default function TerritoryCard({
           <TerritorySwatch
             tone={model.ownership === 'enemy' ? 'red' : 'blue'}
             mark={model.ownership === 'enemy' ? 'flag' : null}
+            geojson={territory?.geometry ?? null}
+            ownership={model.ownership}
           />
           <View style={styles.headerText}>
             <PopupEyebrow text={eyebrowText} color={eyebrowColor} />
