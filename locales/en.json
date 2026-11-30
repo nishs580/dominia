@@ -1771,7 +1771,8 @@
     "legendTemp": {
       "alliance": "Alliance Territory",
       "enemy": "Enemy's Territory",
-      "yours": "Your Territory"
+      "yours": "Your Territory",
+      "unclaimed": "Unoccupied"
     }
   },
   "walkthrough": {
