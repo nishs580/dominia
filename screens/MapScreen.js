@@ -3569,41 +3569,47 @@ export default function MapScreen() {
             setSelected({ feature: f, allFeatures: territories.features });
           }}
         >
+          {/* Every layer here carries an explicit key. ShapeSource drops null
+              children before keying the rest by position, so a conditional
+              layer mounting mid-session (the contested pulse) would shift its
+              neighbours and React would reuse one SymbolLayer's native view
+              for another — minZoomLevel then goes 11 → null and Android
+              crashes (lib/__tests__/shapeSourceKeys.test.js). */}
           {/* Open ground first, underneath everything: it is the board surface,
               not an object sitting on it. */}
-          <MapboxGL.FillLayer id="territories-open-fill" filter={openFilter} style={openFillStyle} />
-          <MapboxGL.FillLayer id="territories-fill" style={fillStyle} />
+          <MapboxGL.FillLayer key="territories-open-fill" id="territories-open-fill" filter={openFilter} style={openFillStyle} />
+          <MapboxGL.FillLayer key="territories-fill" id="territories-fill" style={fillStyle} />
           {mapLayers.has('territories-hatch') ? (
-            <MapboxGL.FillLayer id="territories-hatch" filter={claimedFilter} style={hatchStyle} />
+            <MapboxGL.FillLayer key="territories-hatch" id="territories-hatch" filter={claimedFilter} style={hatchStyle} />
           ) : null}
           {mapLayers.has('territories-d4-walls') ? (
-            <MapboxGL.FillExtrusionLayer id="territories-d4-walls" filter={d4WallFilter} style={d4WallStyle} />
+            <MapboxGL.FillExtrusionLayer key="territories-d4-walls" id="territories-d4-walls" filter={d4WallFilter} style={d4WallStyle} />
           ) : null}
-          <MapboxGL.LineLayer id="territories-casing" filter={claimedFilter} style={casingStyle} />
-          <MapboxGL.LineLayer id="territories-glow" filter={claimedFilter} style={ownedGlowStyle} />
-          <MapboxGL.LineLayer id="territories-line" filter={claimedFilter} style={lineStyle} />
-          <MapboxGL.LineLayer id="territories-open" filter={openFilter} style={unclaimedLineStyle} />
+          <MapboxGL.LineLayer key="territories-casing" id="territories-casing" filter={claimedFilter} style={casingStyle} />
+          <MapboxGL.LineLayer key="territories-glow" id="territories-glow" filter={claimedFilter} style={ownedGlowStyle} />
+          <MapboxGL.LineLayer key="territories-line" id="territories-line" filter={claimedFilter} style={lineStyle} />
+          <MapboxGL.LineLayer key="territories-open" id="territories-open" filter={openFilter} style={unclaimedLineStyle} />
           {mapLayers.has('territories-streak-inner') ? (
-            <MapboxGL.LineLayer id="territories-streak-inner" filter={streakInnerFilter} style={streakInnerStyle} />
+            <MapboxGL.LineLayer key="territories-streak-inner" id="territories-streak-inner" filter={streakInnerFilter} style={streakInnerStyle} />
           ) : null}
           {mapLayers.has('territories-rampart') ? (
-            <MapboxGL.LineLayer id="territories-rampart" filter={rampartFilter} style={rampartStyle} />
+            <MapboxGL.LineLayer key="territories-rampart" id="territories-rampart" filter={rampartFilter} style={rampartStyle} />
           ) : null}
           {/* Figma mode (defend boards): glow, pulse ring, solid rim. Legacy:
               marching siege dashes over an ink casing. */}
           {figmaModeEarly && hasContested ? (
-            <ParcelPulseLayer idPrefix="territories-contested" sourceID="territories" filter={contestedFilter} />
+            <ParcelPulseLayer key="territories-contested-pulse-group" idPrefix="territories-contested" sourceID="territories" filter={contestedFilter} />
           ) : null}
           {!figmaModeEarly ? (
-            <MapboxGL.LineLayer id="territories-contested-casing" filter={contestedFilter} style={contestedCasingStyle} />
+            <MapboxGL.LineLayer key="territories-contested-casing" id="territories-contested-casing" filter={contestedFilter} style={contestedCasingStyle} />
           ) : null}
           {!figmaModeEarly ? (
-            <MapboxGL.LineLayer id="territories-contested" filter={contestedFilter} style={contestedLineStyle} />
+            <MapboxGL.LineLayer key="territories-contested" id="territories-contested" filter={contestedFilter} style={contestedLineStyle} />
           ) : null}
-          <MapboxGL.FillLayer id="territories-selected-fill" filter={highlightFilter} style={selectedFillStyle} />
-          <MapboxGL.LineLayer id="territories-selected-glow" filter={highlightFilter} style={selectedGlowStyle} />
-          <MapboxGL.LineLayer id="territories-selected-line" filter={selectedHeldFilter} style={selectedLineStyle} />
-          <MapboxGL.LineLayer id="territories-selected-open-line" filter={selectedOpenFilter} style={selectedOpenLineStyle} />
+          <MapboxGL.FillLayer key="territories-selected-fill" id="territories-selected-fill" filter={highlightFilter} style={selectedFillStyle} />
+          <MapboxGL.LineLayer key="territories-selected-glow" id="territories-selected-glow" filter={highlightFilter} style={selectedGlowStyle} />
+          <MapboxGL.LineLayer key="territories-selected-line" id="territories-selected-line" filter={selectedHeldFilter} style={selectedLineStyle} />
+          <MapboxGL.LineLayer key="territories-selected-open-line" id="territories-selected-open-line" filter={selectedOpenFilter} style={selectedOpenLineStyle} />
           {/* No `slot` on these. A slotted layer is placed inside the basemap
               import, which puts it BELOW our own unslotted fills — measured on
               the round-1 capture, the held parcel's name came back as bone
@@ -3612,10 +3618,10 @@ export default function MapScreen() {
               critic called out. Unslotted, plain declaration order applies and
               names sit on top of their plate, where they belong. The slot was
               only ever there to clear Mapbox's own labels, which are now off. */}
-          <MapboxGL.SymbolLayer id="territories-labels" style={labelStyle} />
-          <MapboxGL.SymbolLayer id="territories-emblems" minZoomLevel={11} filter={emblemFilter} style={emblemStyle} />
+          <MapboxGL.SymbolLayer key="territories-labels" id="territories-labels" style={labelStyle} />
+          <MapboxGL.SymbolLayer key="territories-emblems" id="territories-emblems" minZoomLevel={11} filter={emblemFilter} style={emblemStyle} />
           {mapLayers.has('territories-battle-chips') ? (
-            <MapboxGL.SymbolLayer id="territories-battle-chips" minZoomLevel={12} filter={chipFilter} style={chipStyle} />
+            <MapboxGL.SymbolLayer key="territories-battle-chips" id="territories-battle-chips" minZoomLevel={12} filter={chipFilter} style={chipStyle} />
           ) : null}
         </MapboxGL.ShapeSource>
 
