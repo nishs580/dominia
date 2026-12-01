@@ -53,6 +53,7 @@ export function useCountdownSweep(until, windowMs) {
  * @param {string} [props.clipD]            Square only: an SVG path to clip to
  *   instead of `points` (the parcel's real outline on the Ready tile).
  * @param {string} [props.color]            Wedge colour (square default #6F8FFF, ring lime).
+ * @param {number} [props.opacity]          Square only: wedge opacity (default 0.45).
  * @param {object} [props.style]
  */
 export default function CountdownSweep({
@@ -63,6 +64,7 @@ export default function CountdownSweep({
   points = null,
   clipD = null,
   color,
+  opacity = 0.45,
   style,
 }) {
   const clipId = useSvgId('cdclip');
@@ -86,7 +88,7 @@ export default function CountdownSweep({
             </ClipPath>
           </Defs>
           <G clipPath={`url(#${clipId})`}>
-            <Path d={wedgePath(c, c, size, elapsed)} fill={color ?? '#6F8FFF'} fillOpacity={0.45} />
+            <Path d={wedgePath(c, c, size, elapsed)} fill={color ?? '#6F8FFF'} fillOpacity={opacity} />
           </G>
         </Svg>
       </View>

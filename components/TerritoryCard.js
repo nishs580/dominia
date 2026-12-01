@@ -30,7 +30,7 @@ import { BUSY_LABEL, CARD_COPY, territoryCardModel, territoryOwnership } from '.
 import { formatWalkDistance } from '../lib/firstClaimApi';
 import { getTerritoryHistoryStats } from '../lib/territory';
 import { tileShapePath } from '../lib/territoryShape';
-import { swatchTone } from '../lib/territoryPalette';
+import { TERRITORY_PALETTE, swatchTone, toneStyle } from '../lib/territoryPalette';
 import { cutCornerPoints } from '../lib/slantGeometry';
 import { colors, fonts } from '../lib/theme';
 import { useLayoutSize } from './ui/shared';
@@ -39,7 +39,7 @@ import { SHAPE_LAYER } from './ui/shared';
 const GOLD_ART = require('../assets/figma/gold-biscuits.png');
 
 const EYEBROW_TONE = {
-  muted: colors.muted2,
+  muted: TERRITORY_PALETTE.openOutline, // unclaimed: the palette grey
   self: colors.self,
   alliance: colors.alliance,
   enemy: colors.enemy,
@@ -49,13 +49,13 @@ function tc(t, copy, params) {
   return t(copy.key, { defaultValue: copy.defaultValue, ...params });
 }
 
-// Territory swatch at the card's left. With `geojson` it is the parcel's real
-// outline filled with the same gradient as the old square — Dominia blue, or
-// red on enemy ground (lib/territoryPalette swatchTone) — the flag mark kept
-// on enemy ground. Without drawable geometry: the slanted tile with a blue
-// gradient, or a red tile with a white mark (flag on enemy ground, shield on
-// a defend pop-up).
-export function TerritorySwatch({ tone = 'blue', mark = null, size = 44, geojson = null }) {
+// Territory swatch at the card's left. With `geojson` and `territory` it is the
+// parcel's real outline in the palette (Figma Artifact Page, "Card badge"):
+// the territory colour at a 16% fill under a solid 2pt outline — grey
+// unclaimed, green yours, blue alliance, red enemy (flag kept). Geometry
+// without `territory` keeps the gradient fill; no drawable geometry keeps the
+// slanted tile (blue gradient, or red with a flag / a defend pop-up's shield).
+export function TerritorySwatch({ tone = 'blue', mark = null, size = 44, geojson = null, territory = null }) {
   const outline = useMemo(() => (geojson ? tileShapePath(geojson, size, 'swatch') : null), [geojson, size]);
   const red = tone === 'red';
   const inset = Math.round(size * 0.16);
@@ -72,7 +72,16 @@ export function TerritorySwatch({ tone = 'blue', mark = null, size = 44, geojson
             <Stop offset="1" stopColor={red ? '#5A1410' : colors.actionDeep} />
           </LinearGradient>
         </Defs>
-        {outline ? (
+        {outline && territory ? (
+          <Path
+            d={outline}
+            fill={toneStyle(territory).colour}
+            fillOpacity={toneStyle(territory).fillOpacity}
+            stroke={toneStyle(territory).colour}
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+        ) : outline ? (
           <Path d={outline} fill={`url(#${gradId})`} strokeLinejoin="round" />
         ) : (
           <Polygon points={points} fill={`url(#${gradId})`} />
@@ -114,7 +123,7 @@ export function PopupSurface({ children, style }) {
 export function PopupEyebrow({ text, color }) {
   return (
     <View style={styles.eyebrowRow}>
-      <View style={styles.eyebrowBar} />
+      <View style={[styles.eyebrowBar, color ? { backgroundColor: color } : null]} />
       <Text style={[styles.eyebrow, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {text}
       </Text>
@@ -244,6 +253,7 @@ export default function TerritoryCard({
             tone={swatchTone(model.ownership)}
             mark={model.ownership === 'enemy' ? 'flag' : null}
             geojson={territory?.geometry ?? null}
+            territory={model.ownership}
           />
           <View style={styles.headerText}>
             <PopupEyebrow text={eyebrowText} color={eyebrowColor} />

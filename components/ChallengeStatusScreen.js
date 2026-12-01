@@ -21,8 +21,9 @@ import { useSvgId } from './ui/shared';
  * @param {React.ReactNode} [props.children]
  * @param {number} [props.bottomInset]
  * @param {object|null} [props.geojson] the parcel: draws its real outline instead of the square.
+ * @param {'unclaimed'|'enemy'|'yours'|null} [props.territory] whose ground: the tile's palette colour.
  */
-export default function ChallengeStatusScreen({ name, caption, alert, pulse = true, children, bottomInset = 0, geojson = null }) {
+export default function ChallengeStatusScreen({ name, caption, alert, pulse = true, children, bottomInset = 0, geojson = null, territory = null }) {
   const scale = useRef(new Animated.Value(1)).current;
   const { width } = useWindowDimensions();
   const bgId = useSvgId('chstatus');
@@ -60,7 +61,7 @@ export default function ChallengeStatusScreen({ name, caption, alert, pulse = tr
       </View>
       <View style={styles.center} accessibilityLiveRegion="polite">
         <Animated.View style={{ transform: [{ scale }] }}>
-          <ChallengeTerritoryTile size={tileSize} variant="blue" geojson={geojson} />
+          <ChallengeTerritoryTile size={tileSize} variant="blue" geojson={geojson} territory={territory} />
         </Animated.View>
         {alert ? <Text style={styles.alert}>{alert}</Text> : null}
         {name ? (

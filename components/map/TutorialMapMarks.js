@@ -4,14 +4,15 @@
 // child, outside the territories ShapeSource, after the territory layers so
 // the marks draw on top. Every layer here owns its source.
 //
-//   howToStart    grey rim + pulse on each open parcel (the selected-open
-//                 treatment), "TERRITORY A" label with steps and time limit
-//   claiming      the open parcel stays blank under the looping green trace
-//   attackDefend  red pulse + ATTACK, your-green pulse + DEFEND
-//   endGoal       parcels filling your green (becoming yours) one by one
+//   howToStart    no fill, dashed grey edge on each open parcel; "TERRITORY A"
+//                 label (grey border) with steps and time limit
+//   claiming      blank parcel, dashed grey edge, the looping green trace
+//   attackDefend  red fill + dashed red edge + ATTACK; your green fill +
+//                 dashed red edge (yours under attack) + DEFEND
+//   endGoal       dashed grey edges; parcels fill your green one by one
 //
-// Colours follow lib/territoryPalette: yours green, alliance blue, enemy red,
-// open ground grey (Figma Artifact Page 257:2).
+// Figma Artifact Page (257:2), section 3: a fill inside an edge and nothing
+// else — no glow, seam or pulse. Colours from lib/territoryPalette.
 //   territories   nothing (the card is about territories in general)
 //
 // Reduce Motion: each layer shows its own resting frame.
@@ -20,15 +21,37 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import { useTranslation } from 'react-i18next';
-import ParcelPulseLayer from './ParcelPulseLayer';
 import PerimeterTraceLayer from './PerimeterTraceLayer';
 import CaptureFillLayer from './CaptureFillLayer';
 import { startLabelStats } from '../../lib/tutorialMapMarks';
 import { colors, fonts } from '../../lib/theme';
-import { TERRITORY_PALETTE, openOutline } from '../../lib/territoryPalette';
+import { CONTESTED_DASH, TERRITORY_PALETTE } from '../../lib/territoryPalette';
 
 function lngLat(c) {
   return [c.lng, c.lat];
+}
+
+// One parcel: an optional fill under a dashed edge (each owns its source).
+function DashedParcel({ id, geometry, edge, fill = null, fillOpacity = 0.16 }) {
+  return (
+    <MapboxGL.ShapeSource id={`${id}-src`} shape={{ type: 'Feature', properties: {}, geometry }}>
+      {fill ? (
+        <MapboxGL.FillLayer key={`${id}-fill`} id={`${id}-fill`} style={{ fillColor: fill, fillOpacity, fillEmissiveStrength: 1.0 }} />
+      ) : null}
+      <MapboxGL.LineLayer
+        key={`${id}-edge`}
+        id={`${id}-edge`}
+        style={{
+          lineColor: edge,
+          lineWidth: CONTESTED_DASH.width,
+          lineDasharray: [...CONTESTED_DASH.dash],
+          lineOpacity: 1,
+          lineJoin: 'round',
+          lineEmissiveStrength: 1.0,
+        }}
+      />
+    </MapboxGL.ShapeSource>
+  );
 }
 
 function StartLabel({ parcel }) {
@@ -76,11 +99,11 @@ export default function TutorialMapMarks({ selection }) {
       return (
         <>
           {parcels.map((p) => (
-            <ParcelPulseLayer
+            <DashedParcel
               key={`start-${p.id}`}
-              idPrefix={`tutorial-start-${p.label ?? p.id}`}
-              color={openOutline(true)}
+              id={`tutorial-start-${p.label ?? p.id}`}
               geometry={p.geometry}
+              edge={TERRITORY_PALETTE.openOutline}
             />
           ))}
           {parcels.map((p) => (
@@ -95,6 +118,7 @@ export default function TutorialMapMarks({ selection }) {
       const p = parcels[0];
       return (
         <>
+          <DashedParcel id="tutorial-claim" geometry={p.geometry} edge={TERRITORY_PALETTE.openOutline} />
           <PerimeterTraceLayer loop blink geometry={p.geometry} idPrefix="tutorial-trace" />
         </>
       );
@@ -106,10 +130,10 @@ export default function TutorialMapMarks({ selection }) {
       return (
         <>
           {attack ? (
-            <ParcelPulseLayer idPrefix="tutorial-attack" color={colors.enemy} geometry={attack.geometry} />
+            <DashedParcel id="tutorial-attack" geometry={attack.geometry} fill={TERRITORY_PALETTE.enemy} edge={CONTESTED_DASH.colour} />
           ) : null}
           {defend ? (
-            <ParcelPulseLayer idPrefix="tutorial-defend" color={TERRITORY_PALETTE.yours} geometry={defend.geometry} />
+            <DashedParcel id="tutorial-defend" geometry={defend.geometry} fill={TERRITORY_PALETTE.yours} edge={CONTESTED_DASH.colour} />
           ) : null}
           {attack ? (
             <MapboxGL.MarkerView coordinate={lngLat(attack.centroid)} anchor={{ x: 0.5, y: 0.5 }} allowOverlap>
@@ -127,11 +151,16 @@ export default function TutorialMapMarks({ selection }) {
 
     case 'endGoal':
       return (
-        <CaptureFillLayer
-          loop
-          parcels={parcels.map((p) => ({ id: p.id, geometry: p.geometry }))}
-          idPrefix="tutorial-capture"
-        />
+        <>
+          {parcels.map((p) => (
+            <DashedParcel key={`goal-${p.id}`} id={`tutorial-goal-${p.id}`} geometry={p.geometry} edge={TERRITORY_PALETTE.openOutline} />
+          ))}
+          <CaptureFillLayer
+            loop
+            parcels={parcels.map((p) => ({ id: p.id, geometry: p.geometry }))}
+            idPrefix="tutorial-capture"
+          />
+        </>
       );
 
     default:
@@ -145,13 +174,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     backgroundColor: 'rgba(1,4,15,0.72)',
+    borderWidth: 1,
+    borderColor: TERRITORY_PALETTE.openOutline,
     borderRadius: 2,
   },
   startTitle: {
     fontFamily: fonts.display,
     fontSize: 13,
     lineHeight: 16,
-    color: colors.lime,
+    color: '#FDFDFD',
     textTransform: 'uppercase',
   },
   startLine: { fontFamily: fonts.body, fontSize: 10, lineHeight: 13, color: '#FDFDFD' },

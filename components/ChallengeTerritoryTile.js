@@ -20,6 +20,7 @@ import { colors } from '../lib/theme';
 import { useSvgId } from './ui/shared';
 import CountdownSweep from './CountdownSweep';
 import { tileShapePath } from '../lib/territoryShape';
+import { toneStyle } from '../lib/territoryPalette';
 
 // Ready-screen sweep (Figma #refinement): a lighter wedge turns clockwise from
 // 12 o'clock over the arm window, drawn by the shared CountdownSweep (plan
@@ -103,6 +104,11 @@ function ShieldGlyph({ c, broken, color }) {
  * @param {number} [props.sweepWindowMs]  Length of the swept window (e.g. 60 000).
  * @param {object|null} [props.geojson]  The parcel's Polygon / MultiPolygon:
  *   draws its real outline instead of the square.
+ * @param {'unclaimed'|'enemy'|'yours'|null} [props.territory]  Blue variant
+ *   only: whose ground (lib/territoryPalette claimTone). Set, the tile is the
+ *   territory colour at a 16% fill under a solid 2.6 outline, the sweep in the
+ *   same colour at 35% (Figma Artifact Page, section 4). Unset keeps the
+ *   Dominia-blue gradient.
  */
 export default function ChallengeTerritoryTile({
   size = 220,
@@ -112,6 +118,7 @@ export default function ChallengeTerritoryTile({
   sweepUntil = null,
   sweepWindowMs = 0,
   geojson = null,
+  territory = null,
 }) {
   const gradId = useSvgId('chtile');
   const glowId = useSvgId('chglow');
@@ -126,6 +133,41 @@ export default function ChallengeTerritoryTile({
   const pad = variant === 'blue' ? 0 : 10;
   const h = (c - pad) / (Math.cos(a) + Math.sin(a));
   const points = squarePoints(c, h);
+
+  if (variant === 'blue' && territory) {
+    const { colour, fillOpacity } = toneStyle(territory);
+    return (
+      <View style={[{ width: size, height: size }, styles.center, style]}>
+        <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+          {shape ? (
+            <Path d={shape} fill={colour} fillOpacity={fillOpacity} />
+          ) : (
+            <Polygon points={points} fill={colour} fillOpacity={fillOpacity} />
+          )}
+        </Svg>
+        {sweepUntil != null ? (
+          <CountdownSweep
+            shape="square"
+            until={sweepUntil}
+            windowMs={sweepWindowMs}
+            size={size}
+            points={shape ? null : points}
+            clipD={shape}
+            color={colour}
+            opacity={0.35}
+          />
+        ) : null}
+        <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
+          {shape ? (
+            <Path d={shape} fill="none" stroke={colour} strokeWidth={2.6} strokeLinejoin="round" />
+          ) : (
+            <Polygon points={points} fill="none" stroke={colour} strokeWidth={2.6} />
+          )}
+        </Svg>
+        {children}
+      </View>
+    );
+  }
 
   if (variant === 'blue') {
     return (

@@ -28,6 +28,7 @@ import { BOARD_BASEMAP_CONFIG, BOARD_SCRIM_STYLE } from '../lib/mapBoard';
 import { challengeFill, geometryBounds } from '../lib/challengeFill';
 import { perimeterTrace } from '../lib/challengeScreen';
 import { colors } from '../lib/theme';
+import { CONTESTED_DASH, TERRITORY_PALETTE, toneStyle } from '../lib/territoryPalette';
 import { SlantTile } from './ui';
 import PerimeterTraceLayer from './map/PerimeterTraceLayer';
 
@@ -67,9 +68,22 @@ const PUCK_CORE_STYLE = {
   circleEmissiveStrength: 1.0,
 };
 
-// Trace mode (Dominia-Temp boards).
-const TRACE_PLATE_STYLE = { fillColor: colors.action, fillOpacity: 0.32, fillEmissiveStrength: 1.0 };
-const TRACE_EDGE_STYLE = { lineColor: BONE, lineWidth: 1, lineOpacity: 0.35, lineEmissiveStrength: 1.0 };
+// Trace mode (Figma Artifact Page, "Claim trace"): no blue plate. Unclaimed
+// ground stays blank under a dashed grey edge; contested ground (an enemy's,
+// or yours being defended) keeps its owner fill under a dashed red edge.
+function tracePlateStyle(tone) {
+  const { colour, fillOpacity } = toneStyle(tone);
+  return { fillColor: colour, fillOpacity: tone === 'unclaimed' ? 0 : fillOpacity, fillEmissiveStrength: 1.0 };
+}
+function traceEdgeStyle(tone) {
+  return {
+    lineColor: tone === 'unclaimed' ? TERRITORY_PALETTE.openOutline : CONTESTED_DASH.colour,
+    lineWidth: CONTESTED_DASH.width,
+    lineDasharray: [...CONTESTED_DASH.dash],
+    lineOpacity: 1,
+    lineEmissiveStrength: 1.0,
+  };
+}
 const TRACE_THEIRS_STYLE = {
   lineColor: colors.enemy,
   lineWidth: 3,
@@ -124,6 +138,8 @@ function RecenterGlyph({ size = 16, color = BONE }) {
  * @param {number}  [props.topInset]     Space the overlaid header takes at the top.
  * @param {boolean} [props.trace]        Dominia-Temp perimeter-trace drawing.
  * @param {number|null} [props.opponentProgress]  0..1 opponent fraction (trace only); null hides it.
+ * @param {'unclaimed'|'enemy'|'yours'} [props.tone]  Whose ground (trace only;
+ *   lib/territoryPalette claimTone): picks the fill and the dashed edge.
  * @param {Function} [props.onPannedChange]  (panned: boolean) => void.
  */
 export default function ChallengeMap({
@@ -133,6 +149,7 @@ export default function ChallengeMap({
   bottomInset = 0,
   trace = false,
   opponentProgress = null,
+  tone = 'unclaimed',
   onPannedChange,
 }) {
   const { t } = useTranslation();
@@ -273,8 +290,8 @@ export default function ChallengeMap({
 
         {outlineShape && trace ? (
           <MapboxGL.ShapeSource id="challenge-outline" shape={outlineShape}>
-            <MapboxGL.FillLayer id="challenge-trace-plate" style={TRACE_PLATE_STYLE} />
-            <MapboxGL.LineLayer id="challenge-trace-edge" style={TRACE_EDGE_STYLE} />
+            <MapboxGL.FillLayer key="challenge-trace-plate" id="challenge-trace-plate" style={tracePlateStyle(tone)} />
+            <MapboxGL.LineLayer key="challenge-trace-edge" id="challenge-trace-edge" style={traceEdgeStyle(tone)} />
           </MapboxGL.ShapeSource>
         ) : null}
 

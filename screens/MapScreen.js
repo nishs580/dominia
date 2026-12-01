@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Easing, PermissionsAndroid, Platform, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
-import ParcelPulseLayer from '../components/map/ParcelPulseLayer';
 import CaptureFillLayer from '../components/map/CaptureFillLayer';
 import TutorialMapMarks from '../components/map/TutorialMapMarks';
 import { useAuth } from '@clerk/clerk-expo';
@@ -73,7 +72,7 @@ import CoachMark from '../components/CoachMark';
 import { COACH_EVENTS, COACH_FLAG_NAMES, COACH_STEPS, coachReduce, initialCoachState } from '../lib/coachMarks';
 import { TUTORIAL_NAMES } from '../lib/onboardingFlow';
 import { getTutorialCard, onTutorialCard } from '../lib/tutorialMapStore';
-import { TERRITORY_PALETTE, openOutline } from '../lib/territoryPalette';
+import { CONTESTED_DASH, TERRITORY_PALETTE, openOutline } from '../lib/territoryPalette';
 import { shouldShowMapSearch } from '../lib/mapChrome';
 import { coachAnchorCoordinate, coachBubblePlacement, coachChipCoordinate, coachFitPadding, coachFrameBounds } from '../lib/coachFraming';
 import { FIT_MS, boundsFromBbox, nextTutorialSelection, toLatLng, tutorialFitPadding } from '../lib/tutorialMapMarks';
@@ -2892,7 +2891,7 @@ export default function MapScreen() {
     [territories],
   );
   useEffect(() => {
-    // Figma mode draws a solid rim with ParcelPulseLayer instead of dashes.
+    // Figma mode draws a static dashed red edge (territories-contested-dash).
     if (!hasContested || figmaModeEarly) return undefined;
     const id = setInterval(
       () => setSiegeDashStep((s) => (s + 1) % SIEGE_DASH_SEQUENCE.length),
@@ -2914,6 +2913,29 @@ export default function MapScreen() {
 
   const contestedFilter = useMemo(
     () => ['==', ['get', 'contested'], true],
+    [],
+  );
+  // Figma Artifact Page (section 2, Contested): ground under attack keeps its
+  // owner's fill and swaps every edge for one dashed red line — no glow, seam,
+  // owner rim or pulse ring. Legacy keeps the marching siege dashes.
+  const notContested = useMemo(() => ['!=', ['get', 'contested'], true], []);
+  const heldEdgeFilter = useMemo(
+    () => (figmaModeEarly ? ['all', claimedFilter, notContested] : claimedFilter),
+    [figmaModeEarly, claimedFilter, notContested],
+  );
+  const openEdgeFilter = useMemo(
+    () => (figmaModeEarly ? ['all', openFilter, notContested] : openFilter),
+    [figmaModeEarly, openFilter, notContested],
+  );
+  const contestedDashStyle = useMemo(
+    () => ({
+      lineColor: CONTESTED_DASH.colour,
+      lineWidth: CONTESTED_DASH.width,
+      lineDasharray: [...CONTESTED_DASH.dash],
+      lineOpacity: 1,
+      lineJoin: 'round',
+      lineEmissiveStrength: 1.0,
+    }),
     [],
   );
 
@@ -3593,20 +3615,21 @@ export default function MapScreen() {
           {mapLayers.has('territories-d4-walls') ? (
             <MapboxGL.FillExtrusionLayer key="territories-d4-walls" id="territories-d4-walls" filter={d4WallFilter} style={d4WallStyle} />
           ) : null}
-          <MapboxGL.LineLayer key="territories-casing" id="territories-casing" filter={claimedFilter} style={casingStyle} />
-          <MapboxGL.LineLayer key="territories-glow" id="territories-glow" filter={claimedFilter} style={ownedGlowStyle} />
-          <MapboxGL.LineLayer key="territories-line" id="territories-line" filter={claimedFilter} style={lineStyle} />
-          <MapboxGL.LineLayer key="territories-open" id="territories-open" filter={openFilter} style={unclaimedLineStyle} />
+          <MapboxGL.LineLayer key="territories-casing" id="territories-casing" filter={heldEdgeFilter} style={casingStyle} />
+          <MapboxGL.LineLayer key="territories-glow" id="territories-glow" filter={heldEdgeFilter} style={ownedGlowStyle} />
+          <MapboxGL.LineLayer key="territories-line" id="territories-line" filter={heldEdgeFilter} style={lineStyle} />
+          <MapboxGL.LineLayer key="territories-open" id="territories-open" filter={openEdgeFilter} style={unclaimedLineStyle} />
           {mapLayers.has('territories-streak-inner') ? (
             <MapboxGL.LineLayer key="territories-streak-inner" id="territories-streak-inner" filter={streakInnerFilter} style={streakInnerStyle} />
           ) : null}
           {mapLayers.has('territories-rampart') ? (
             <MapboxGL.LineLayer key="territories-rampart" id="territories-rampart" filter={rampartFilter} style={rampartStyle} />
           ) : null}
-          {/* Figma mode (defend boards): glow, pulse ring, solid rim. Legacy:
-              marching siege dashes over an ink casing. */}
-          {figmaModeEarly && hasContested ? (
-            <ParcelPulseLayer key="territories-contested-pulse-group" idPrefix="territories-contested" sourceID="territories" filter={contestedFilter} />
+          {/* Figma mode: one dashed red edge over the owner's fill (Artifact
+              Page, Contested). Legacy: marching siege dashes over an ink
+              casing. */}
+          {figmaModeEarly ? (
+            <MapboxGL.LineLayer key="territories-contested-dash" id="territories-contested-dash" filter={contestedFilter} style={contestedDashStyle} />
           ) : null}
           {!figmaModeEarly ? (
             <MapboxGL.LineLayer key="territories-contested-casing" id="territories-contested-casing" filter={contestedFilter} style={contestedCasingStyle} />
@@ -3633,10 +3656,13 @@ export default function MapScreen() {
           ) : null}
         </MapboxGL.ShapeSource>
 
-        {/* Survey nodes on the corners of held parcels. */}
-        <MapboxGL.ShapeSource id="territory-nodes" shape={territoryNodes}>
-          <MapboxGL.CircleLayer id="territory-nodes-circles" minZoomLevel={14} style={nodeStyle} />
-        </MapboxGL.ShapeSource>
+        {/* Survey nodes on the corners of held parcels. Legacy only — the
+            Figma Artifact Page dropped them. */}
+        {!figmaModeEarly ? (
+          <MapboxGL.ShapeSource id="territory-nodes" shape={territoryNodes}>
+            <MapboxGL.CircleLayer id="territory-nodes-circles" minZoomLevel={14} style={nodeStyle} />
+          </MapboxGL.ShapeSource>
+        ) : null}
 
         {mapLayers.has('bases-icons') ? (
         <MapboxGL.ShapeSource
@@ -3760,6 +3786,7 @@ export default function MapScreen() {
                 { key: 'alliance', fill: 'transparent', border: TERRITORY_PALETTE.alliance, label: t('map.legendTemp.alliance', { defaultValue: 'Alliance Territory' }) },
                 { key: 'theirs', fill: 'transparent', border: TERRITORY_PALETTE.enemy, label: t('map.legendTemp.enemy', { defaultValue: "Enemy's Territory" }) },
                 { key: 'unclaimed', fill: 'transparent', border: TERRITORY_PALETTE.openOutline, label: t('map.legendTemp.unclaimed', { defaultValue: 'Unoccupied' }) },
+                { key: 'contested', fill: 'transparent', border: CONTESTED_DASH.colour, dashed: true, label: t('map.legendTemp.contested', { defaultValue: 'Under attack' }) },
               ]
             : [
             { key: 'yours', fill: CLAIM_SOFT, border: CLAIM, label: t('map.legendYours') },
@@ -3769,7 +3796,7 @@ export default function MapScreen() {
             { key: 'siege', fill: 'transparent', border: '#E34234', label: t('map.legendSiege') },
           ]).map((row) => (
             <View key={row.key} style={styles.legendRow}>
-              <View style={[figmaChrome ? styles.legendSwatchFigma : styles.legendSwatch, { backgroundColor: row.fill, borderColor: row.border }]} />
+              <View style={[figmaChrome ? styles.legendSwatchFigma : styles.legendSwatch, { backgroundColor: row.fill, borderColor: row.border }, row.dashed && { borderStyle: 'dashed' }]} />
               <Text style={figmaChrome ? styles.legendLabelFigma : styles.legendLabel}>{row.label}</Text>
             </View>
           ))}

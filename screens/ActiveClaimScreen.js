@@ -63,6 +63,7 @@ import {
   rehydrateFromStorage,
 } from '../lib/claimState';
 import { activateClaim } from '../lib/claimApi';
+import { claimTone } from '../lib/territoryPalette';
 import {
   loadPlayerStride,
   stepsToMetres,
@@ -636,6 +637,10 @@ export default function ActiveClaimScreen() {
   } = route?.params ?? {};
 
   const requiredWalkM = Math.max(0, Number(requiredWalkMParam) || 0);
+  // Whose ground this is — picks the Figma Artifact Page palette for the map
+  // trace, the Ready tile and the securing / cancelling tile: unclaimed grey,
+  // an enemy's red (attacker), yours green (defender).
+  const territoryTone = claimTone({ mode, role });
   const perimeterM = mode === 'contest'
     ? requiredWalkM
     : Math.max(0, Number(perimeterDistance) || 0);
@@ -1347,6 +1352,7 @@ export default function ActiveClaimScreen() {
             size={tileSize}
             variant="blue"
             geojson={territoryGeojson}
+            territory={territoryTone}
             sweepUntil={armExpiryMs}
             sweepWindowMs={ARM_WINDOW_MS}
           >
@@ -1515,6 +1521,7 @@ export default function ActiveClaimScreen() {
       <View style={{ flex: 1, backgroundColor: INK }}>
         <ChallengeMap
           trace
+          tone={territoryTone}
           geometry={territoryGeojson}
           progress={fillFraction}
           opponentProgress={opponentFraction}
@@ -1655,6 +1662,7 @@ export default function ActiveClaimScreen() {
             <ChallengeStatusScreen
               name={territoryName}
               geojson={territoryGeojson}
+              territory={territoryTone}
               caption={verifyProgress?.walkedM != null && verifyProgress?.requiredM != null
                 ? t('claimSuccess.securingProgress', {
                     walked: Math.round(verifyProgress.walkedM),
@@ -1667,6 +1675,7 @@ export default function ActiveClaimScreen() {
             <ChallengeStatusScreen
               name={territoryName}
               geojson={territoryGeojson}
+              territory={territoryTone}
               alert={t('activeClaim.figma.secureFailedTitle', { defaultValue: 'CLAIM NOT SECURED' })}
               caption={secureErrorMessage}
               pulse={false}
@@ -1694,6 +1703,7 @@ export default function ActiveClaimScreen() {
           <ChallengeStatusScreen
             name={territoryName}
             geojson={territoryGeojson}
+            territory={territoryTone}
             caption={tr(header.cancelling)}
             bottomInset={insets.bottom}
           />

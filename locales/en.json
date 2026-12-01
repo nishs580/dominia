@@ -1772,7 +1772,8 @@
       "alliance": "Alliance Territory",
       "enemy": "Enemy's Territory",
       "yours": "Your Territory",
-      "unclaimed": "Unoccupied"
+      "unclaimed": "Unoccupied",
+      "contested": "Under attack"
     }
   },
   "walkthrough": {
