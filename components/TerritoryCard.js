@@ -40,8 +40,7 @@ const GOLD_ART = require('../assets/figma/gold-biscuits.png');
 
 const EYEBROW_TONE = {
   muted: colors.muted2,
-  // Post-review: your ground is ally blue (lib/territoryPalette).
-  self: colors.alliance,
+  self: colors.self,
   alliance: colors.alliance,
   enemy: colors.enemy,
 };

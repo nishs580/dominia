@@ -4,14 +4,14 @@
 // child, outside the territories ShapeSource, after the territory layers so
 // the marks draw on top. Every layer here owns its source.
 //
-//   howToStart    green rim + pulse on each open parcel (the selected-open
+//   howToStart    grey rim + pulse on each open parcel (the selected-open
 //                 treatment), "TERRITORY A" label with steps and time limit
 //   claiming      the open parcel stays blank under the looping green trace
-//   attackDefend  red pulse + ATTACK, ally-blue pulse + DEFEND
-//   endGoal       parcels filling ally blue (becoming yours) one by one
+//   attackDefend  red pulse + ATTACK, your-green pulse + DEFEND
+//   endGoal       parcels filling your green (becoming yours) one by one
 //
-// Colours follow lib/territoryPalette (post-review): open ground blank with a
-// green edge when singled out, your / ally ground blue, enemy red.
+// Colours follow lib/territoryPalette: yours green, alliance blue, enemy red,
+// open ground grey (Figma Artifact Page 257:2).
 //   territories   nothing (the card is about territories in general)
 //
 // Reduce Motion: each layer shows its own resting frame.

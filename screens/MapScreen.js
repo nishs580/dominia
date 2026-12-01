@@ -163,9 +163,10 @@ const CLAIM_SOFT = colors.claimSoft;
 // feature carries `ownership` ('yours' | 'alliance' | 'enemy' | 'unclaimed')
 // and its `color` is derived from it here, so retuning the palette can never
 // misclassify ground. Layer expressions read `ownership` too.
-// Post-review palette (lib/territoryPalette): your ground and your alliance's
-// are ally blue, enemy red, open ground has no fill and a grey edge — green
-// only on the selected open parcel. One palette for every map, onboarding too.
+// Territory palette (lib/territoryPalette; Figma Artifact Page 257:2): yours
+// green, alliance blue, enemy red; open ground has no fill and a grey edge,
+// and the selected open parcel a grey fill, glow and rim. One palette for
+// every map, onboarding too.
 const OWNERSHIP_COLOR = {
   yours: TERRITORY_PALETTE.yours,
   alliance: TERRITORY_PALETTE.alliance,
@@ -1650,9 +1651,9 @@ export default function MapScreen() {
     [],
   );
   const objectiveLineStyle = useMemo(
-    // Post-review: the onboarding target is open ground the player is pointed
-    // at — blank, with the selected-open green edge (dashed until tapped).
-    () => ({ lineColor: openOutline(true), lineWidth: 2.6, lineDasharray: [2, 1.6], lineOpacity: 1, lineEmissiveStrength: 1.0 }),
+    // The onboarding first-claim target: blank, dashed green edge (Figma
+    // Artifact Page, "Onboarding target").
+    () => ({ lineColor: TERRITORY_PALETTE.onboardingTarget, lineWidth: 2.6, lineDasharray: [2, 1.6], lineOpacity: 1, lineEmissiveStrength: 1.0 }),
     [],
   );
 
@@ -2952,12 +2953,12 @@ export default function MapScreen() {
     () => ({
       fillColor: [
         'case',
-        ['==', ['get', 'ownership'], 'unclaimed'], '#FDFDFD',
+        ['==', ['get', 'ownership'], 'unclaimed'], TERRITORY_PALETTE.openSelected,
         ['get', 'color'],
       ],
       fillOpacity: [
         'case',
-        ['==', ['get', 'ownership'], 'unclaimed'], 0,
+        ['==', ['get', 'ownership'], 'unclaimed'], TERRITORY_PALETTE.openSelectedFill,
         // Dominia-Temp pop-up states: the selected parcel keeps a light
         // tint and is carried by its glowing outline, not a flood fill.
         figmaModeEarly ? 0.12 : 0.55,
@@ -2993,11 +2994,12 @@ export default function MapScreen() {
     }),
     [],
   );
-  // Post-review: the selected open parcel stays blank with a green outline.
+  // The selected open parcel: grey rim over its grey fill and glow (Figma
+  // Artifact Page, "Selected unoccupied").
   const selectedOpenLineStyle = useMemo(
     () => ({
       lineColor: openOutline(true),
-      lineWidth: 3.2,
+      lineWidth: 2.6,
       lineOpacity: 1,
       lineEmissiveStrength: 1.0,
     }),

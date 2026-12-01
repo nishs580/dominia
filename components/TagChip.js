@@ -10,9 +10,8 @@ import { colors, fonts } from '../lib/theme';
 const TONES = {
   enemy: { bg: colors.enemySoft, fg: colors.enemy },
   alliance: { bg: colors.allianceSoft, fg: '#7D95FF' },
-  // Post-review: your ground is ally blue on every map (lib/territoryPalette).
-  yours: { bg: colors.allianceSoft, fg: colors.alliance },
-  own: { bg: colors.allianceSoft, fg: colors.alliance },
+  yours: { bg: colors.selfSoft, fg: colors.self },
+  own: { bg: colors.selfSoft, fg: colors.self },
   firstClaim: { bg: colors.limeSoft, fg: colors.lime },
   neutral: { bg: colors.ink3, fg: colors.slate2 },
 };
