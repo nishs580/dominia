@@ -1,6 +1,9 @@
 // "SELECT YOUR AGE" (Dominia-Temp core-loop board): the display title, a
 // lime-tinted subtitle, the 1–100 AgeSlider (no thumb until the first touch),
-// a SELECTED AGE box and NEXT », disabled until an age is chosen. The app
+// a SELECTED AGE box and NEXT », disabled until an age is chosen. The box is
+// also a numeric keyboard field: typing an age moves the slider, sliding
+// rewrites the field, and a typed value outside 1–100 clamps on leaving it
+// (lib/onboardingFlow sanitizeAgeInput + parseTypedAge). The app
 // only ever sends the derived band (13_17 / 18_plus) — never the age itself —
 // and under 13 routes to AgeBlockedScreen with nothing saved. A step inside
 // FigmaOnboardingScreen; it reports the chosen age through onNext. The board
@@ -8,12 +11,13 @@
 // gesture only.
 
 import React, { useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import AgeSlider from '../components/AgeSlider';
 import { SlantButton } from '../components/ui';
 import { colors, fonts } from '../lib/theme';
+import { parseTypedAge, sanitizeAgeInput } from '../lib/onboardingFlow';
 
 const LIME_TINT = 'rgba(132,255,68,0.7)';
 
@@ -21,6 +25,22 @@ export default function AgeScreen({ onNext, onBack }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [age, setAge] = useState(null);
+  // What the keyboard field shows; kept separate so a half-typed value (or
+  // one about to clamp) isn't rewritten under the player's thumb.
+  const [ageText, setAgeText] = useState('');
+
+  const onType = (value) => {
+    const clean = sanitizeAgeInput(value);
+    setAgeText(clean);
+    setAge(parseTypedAge(clean));
+  };
+  const onTypeEnd = () => {
+    if (age != null) setAgeText(String(age)); // show the clamp (e.g. 150 → 100)
+  };
+  const onSlide = (value) => {
+    setAge(value);
+    setAgeText(value == null ? '' : String(value));
+  };
 
   useEffect(() => {
     if (!onBack) return undefined;
@@ -34,7 +54,10 @@ export default function AgeScreen({ onNext, onBack }) {
   const selectedLabel = t('age.selectedAgeLabel', { defaultValue: 'Selected age:' });
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
+    >
       <View style={styles.body}>
         <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
           {t('age.title', { defaultValue: 'Select your age' })}
@@ -44,32 +67,46 @@ export default function AgeScreen({ onNext, onBack }) {
         </Text>
 
         <View style={styles.slider}>
-          <AgeSlider value={age} onChange={setAge} label={t('age.selectedAge', { defaultValue: 'Selected age' })} />
+          <AgeSlider value={age} onChange={onSlide} label={t('age.selectedAge', { defaultValue: 'Selected age' })} />
         </View>
 
-        <View
-          style={styles.selectedRow}
-          accessible
-          accessibilityLabel={`${selectedLabel} ${age ?? t('age.notSet', { defaultValue: 'not set' })}`}
-        >
+        <View style={styles.selectedRow}>
           <Text style={styles.selectedLabel} maxFontSizeMultiplier={1.3}>
             {selectedLabel}
           </Text>
-          <View style={styles.selectedBox}>
-            <Text style={[styles.selectedValue, age == null && styles.selectedEmpty]} maxFontSizeMultiplier={1.2}>
-              {age ?? '—'}
-            </Text>
-          </View>
+          <TextInput
+            testID="age-input"
+            value={ageText}
+            onChangeText={onType}
+            onBlur={onTypeEnd}
+            onSubmitEditing={onTypeEnd}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            returnKeyType="done"
+            maxLength={3}
+            placeholder="—"
+            placeholderTextColor={colors.muted}
+            selectionColor={colors.lime}
+            textAlign="center"
+            maxFontSizeMultiplier={1.2}
+            accessibilityLabel={selectedLabel}
+            accessibilityHint={t('age.typeHint', { defaultValue: 'Type your age, or use the slider' })}
+            style={[styles.selectedBox, styles.selectedValue]}
+          />
         </View>
 
         <SlantButton
           label={t('age.next', { defaultValue: 'NEXT' })}
-          onPress={() => age != null && onNext?.(age)}
+          onPress={() => {
+            if (age == null) return;
+            Keyboard.dismiss();
+            onNext?.(age);
+          }}
           disabled={age == null}
           style={styles.next}
         />
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -103,7 +140,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  selectedValue: { fontFamily: fonts.mono, fontSize: 18, color: colors.white },
-  selectedEmpty: { color: colors.muted },
+  selectedValue: { fontFamily: fonts.mono, fontSize: 18, color: colors.white, paddingVertical: 0 },
   next: { marginTop: 40 },
 });
