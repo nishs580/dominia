@@ -9,7 +9,9 @@
     "save": "Сохранить",
     "done": "Готово",
     "continue": "Продолжить",
-    "territoryFallback": "Территория"
+    "territoryFallback": "Территория",
+    "showPassword": "Показать пароль",
+    "hidePassword": "Скрыть пароль"
   },
   "tabs": {
     "map": "КАРТА",
@@ -304,7 +306,11 @@
     "figmaSignUpSubtitle": "Создайте аккаунт. Имя командира вы выберете дальше.",
     "figmaEmailPlaceholder": "you@domain.com",
     "figmaPasswordLabelNew": "Пароль ({{min}}+ символов)",
-    "figmaPasswordHelper": "Не менее {{min}} символов"
+    "figmaPasswordHelper": "Не менее {{min}} символов",
+    "errors": {
+      "passwordWeak": "Выберите пароль надёжнее — сочетайте слова, цифры и символы.",
+      "passwordTooLong": "Пароль слишком длинный. Не больше 72 символов."
+    }
   },
   "welcome": {
     "skipIntro": "Пропустить вступление",
@@ -394,7 +400,8 @@
     "actionGrantAccess": "Дать доступ",
     "actionConfirmPin": "Подтвердить метку",
     "actionEnterMap": "На карту",
-    "saveFailedBody": "Не удалось сохранить. Проверьте соединение и попробуйте снова."
+    "saveFailedBody": "Не удалось сохранить. Проверьте соединение и попробуйте снова.",
+    "healthSource": "Шаги берутся из Health Connect."
   },
   "activeClaim": {
     "territoryFallback": "Территория",
@@ -867,7 +874,18 @@
     "manageMember": "УПРАВЛЕНИЕ УЧАСТНИКОМ",
     "loading": "Загрузка профиля…",
     "errCouldNotLoad": "Не удалось загрузить профиль",
-    "errNoPlayer": "Игрок не найден."
+    "errNoPlayer": "Игрок не найден.",
+    "territories": "Территории",
+    "noTerritories": "Пока нет территорий.",
+    "photoA11y": "Фото профиля {{name}}",
+    "statLevel": "Уровень",
+    "statXp": "Опыт осады",
+    "statTerritories": "Территорий",
+    "statStreak": "Серия",
+    "statStreakDays_one": "{{count}} день",
+    "statStreakDays_few": "{{count}} дня",
+    "statStreakDays_many": "{{count}} дней",
+    "statStreakDays_other": "{{count}} дня"
   },
   "activity": {
     "title": "АКТИВНОСТЬ",
@@ -1629,7 +1647,8 @@
       "firstTerritoryBody": "Давайте захватим вашу первую территорию. Нажмите на выделенную территорию, чтобы увидеть подробности.",
       "cardBubble": "Нажмите «Начать захват», чтобы начать испытание, или закройте карточку, чтобы изучить приложение и другие территории.",
       "skip": "ПРОПУСТИТЬ",
-      "skipA11y": "Пропустить обучение по карте"
+      "skipA11y": "Пропустить обучение по карте",
+      "targetChip": "{{name}} · {{distance}}"
     }
   },
   "walkthrough": {
@@ -1936,7 +1955,10 @@
     "eyebrow": "Ежедневная награда",
     "dayTitle": "День {{day}}",
     "gold": "Золото",
-    "comeBack": "Возвращайтесь завтра за наградой дня {{day}}."
+    "comeBack": "Возвращайтесь завтра за наградой дня {{day}}.",
+    "gained": "+{{amount}} ЗОЛОТА",
+    "claimFailed": "Не удалось получить золото.",
+    "tryAgain": "Попробовать снова"
   },
   "cityIntro": {
     "title": "Карта: {{city}}",
@@ -1981,5 +2003,28 @@
     },
     "back": "НАЗАД",
     "startPlaying": "НАЧАТЬ ИГРУ"
+  },
+  "demoClaim": {
+    "name": "ТРЕНИРОВОЧНАЯ ЗОНА",
+    "unclaimed": "СВОБОДНА",
+    "distance": "ДИСТАНЦИЯ",
+    "distanceValue": "{{metres}} м",
+    "timeLimit": "ЛИМИТ ВРЕМЕНИ",
+    "timeLimitValue": "{{minutes}} мин",
+    "note": "Это демо-испытание: прохождение не захватит территорию.",
+    "startClaiming": "НАЧАТЬ ЗАХВАТ",
+    "processing": "ОБРАБОТКА.....",
+    "claimedBody": "Демо пройдено — эта территория не добавлена к вашим.",
+    "failedTitle": "ВРЕМЯ ВЫШЛО",
+    "failedBody": "Время демо истекло. Настоящие захваты работают так же.",
+    "ok": "ОК"
+  },
+  "tutorialMap": {
+    "territory": "ТЕРРИТОРИЯ {{label}}",
+    "walkSteps": "Пройдите {{steps}} шагов, чтобы захватить",
+    "walkDistance": "Пройдите {{distance}} м, чтобы захватить",
+    "timeLimit": "Пройдите испытание за {{minutes}} мин",
+    "attack": "АТАКА",
+    "defend": "ЗАЩИТА"
   }
 }
