@@ -1,20 +1,30 @@
-// City intro (Updated UX A7): the city on a full-bleed still map, and a bottom
-// panel with "YOUR CITY · {CITY} MAP", the city as the title, "Let’s start
-// your journey from {City}." and CONTINUE. A step inside FigmaOnboardingScreen.
+// City intro (Dominia-Temp core-loop board): "<CITY> MAP", a lime-tinted
+// "Let's start your journey from <City>", a still map preview with a red pin
+// and a slanted city label, and NEXT ». A step inside FigmaOnboardingScreen.
 //
 // With home_bases off the home pin was already saved silently (rounded to
 // about 1 km) when this step opened; the city name comes from the server's
 // home_city. With home_bases on, the visible set-your-base step comes first
 // (mode 'setBase'): the player taps the map to place the pin, as in today's
 // OnboardingScreen.
+//
+// NEXT (Figma 505:81 item 4) is a transition, not a cut: the map preview
+// zooms until it covers the screen while the copy fades, and the map's
+// "Walk it to own it" panel rises from the bottom as it lands (FtueWelcome).
+// The "+60 Gold collected" note is gone — the Gold lands on Daily Rewards.
 
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Camera, MapView, MarkerView, setAccessToken } from '@rnmapbox/maps';
 import { colors, fonts } from '../lib/theme';
 import StaticMapBackdrop from '../components/StaticMapBackdrop';
+import Svg, { Circle, Path, Polygon } from 'react-native-svg';
+import { SlantButton } from '../components/ui';
+import { useReduceMotion } from '../components/ui/shared';
+import { FtueWelcome } from '../components/WelcomeOverlay';
+import { clearFtuePrime, primeFtueWelcome, setTutorialDeckActive } from '../lib/tutorialMapStore';
 
 setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? '');
 
@@ -43,6 +53,40 @@ function PrimaryButton({ label, onPress, disabled }) {
     >
       <Text style={styles.nextText}>{label}</Text>
     </Pressable>
+  );
+}
+
+const LIME_TINT = 'rgba(132,255,68,0.7)';
+
+// NEXT's zoom of the map preview to cover the screen.
+const ZOOM_MS = 700;
+
+// Red drop pin with a white dot, tip at the bottom centre.
+function MapPin() {
+  return (
+    <Svg width={30} height={40} viewBox="0 0 30 40">
+      <Path d="M15 39C15 39 2 23.5 2 14a13 13 0 0 1 26 0c0 9.5-13 25-13 25z" fill={colors.danger} />
+      <Circle cx={15} cy={14} r={5} fill={colors.white} />
+    </Svg>
+  );
+}
+
+// White slanted chip under the pin with the city name in black caps.
+function CityChip({ label }) {
+  const [w, setW] = useState(0);
+  const h = 26;
+  const slant = 6;
+  return (
+    <View style={styles.chip} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 ? (
+        <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+          <Polygon points={`${slant},0 ${w},0 ${w - slant},${h} 0,${h}`} fill={colors.white} />
+        </Svg>
+      ) : null}
+      <Text style={styles.chipText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
@@ -93,8 +137,8 @@ export default function CityIntroScreen({
   pin,
   pinStatus,
   homeCity,
+  playerName = null,
   usedFallback,
-  claimNote,
   finishing,
   finishError,
   suggestedCentre,
@@ -105,6 +149,45 @@ export default function CityIntroScreen({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const padding = { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 };
+  const { width: winW, height: winH } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  // Preview frame in screen coordinates, and the zoom-to-cover progress.
+  const previewRef = useRef(null);
+  const [cover, setCover] = useState(null); // { scale, dx, dy }
+  const zoom = useRef(new Animated.Value(0)).current;
+
+  // Finishing failed: put the preview back so the error and NEXT show again.
+  useEffect(() => {
+    if (!finishError) return;
+    zoom.setValue(0);
+    setCover(null);
+    clearFtuePrime();
+    setTutorialDeckActive(false);
+  }, [finishError, zoom]);
+
+  const handleNext = () => {
+    primeFtueWelcome({ name: playerName, city: homeCity });
+    if (reduceMotion || !previewRef.current?.measureInWindow) {
+      onNext?.();
+      return;
+    }
+    previewRef.current.measureInWindow((x, y, w, h) => {
+      if (w > 0 && h > 0) {
+        setCover({
+          scale: Math.max(winW / w, winH / h),
+          dx: winW / 2 - (x + w / 2),
+          dy: winH / 2 - (y + h / 2),
+        });
+        Animated.timing(zoom, {
+          toValue: 1,
+          duration: ZOOM_MS,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }).start();
+      }
+      onNext?.();
+    });
+  };
 
   if (mode === 'setBase') {
     return (
@@ -120,27 +203,51 @@ export default function CityIntroScreen({
   }
 
   const saving = pinStatus === 'saving';
+  const copyFade = { opacity: zoom.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }) };
+  const previewZoom = cover
+    ? {
+      zIndex: 2,
+      transform: [
+        { translateX: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, cover.dx] }) },
+        { translateY: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, cover.dy] }) },
+        { scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1, cover.scale] }) },
+      ],
+    }
+    : null;
   const city = homeCity || t('cityIntro.yourCity', { defaultValue: 'Your city' });
 
   return (
-    <View style={styles.full}>
-      {pin ? <StaticMapBackdrop centre={pin} zoom={12} /> : <View style={styles.mapPlaceholder} />}
-      <View style={styles.mapScrim} pointerEvents="none" />
-      {!pin ? <ActivityIndicator color={colors.white} style={styles.mapLoading} /> : null}
-
-      <View style={[styles.panel, { paddingBottom: insets.bottom + 24 }]}>
-        <Text style={styles.eyebrow}>
+    <View style={[styles.screen, styles.centred, padding]}>
+      <Animated.View style={copyFade}>
+        <Text style={styles.cityTitle} accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={2}>
           {saving
             ? t('cityIntro.locating', { defaultValue: 'Locating…' })
-            : t('cityIntro.eyebrow', { city, defaultValue: 'Your city · {{city}} map' })}
+            : t('cityIntro.title', { city, defaultValue: '{{city}} Map' })}
         </Text>
-        <Text style={styles.cityTitle} accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={2}>
-          {city}
+        <Text style={styles.journey} maxFontSizeMultiplier={1.4}>
+          {t('cityIntro.journey', { city, defaultValue: 'Let’s start your journey from {{city}}' })}
         </Text>
-        <Text style={styles.panelBody}>
-          {t('cityIntro.body', { city, defaultValue: 'Let’s start your journey from {{city}}.' })}
-        </Text>
+      </Animated.View>
 
+      <Animated.View
+        ref={previewRef}
+        collapsable={false}
+        style={[styles.preview, previewZoom]}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        {pin ? <StaticMapBackdrop centre={pin} zoom={13} /> : <View style={styles.mapPlaceholder} />}
+        {pin ? (
+          <View style={styles.pinWrap} pointerEvents="none">
+            <MapPin />
+            <CityChip label={city} />
+          </View>
+        ) : (
+          <ActivityIndicator color={colors.white} style={styles.mapLoading} />
+        )}
+      </Animated.View>
+
+      <Animated.View style={copyFade}>
         {usedFallback ? (
           <Text style={styles.note}>
             {t('cityIntro.locationOff', {
@@ -158,49 +265,57 @@ export default function CityIntroScreen({
             </Pressable>
           </View>
         ) : null}
-        {claimNote ? <Text style={styles.note}>{claimNote}</Text> : null}
         {finishError ? <Text style={styles.note}>{t('onboarding.saveFailedBody')}</Text> : null}
 
-        <PrimaryButton
-          label={t('cityIntro.continue', { defaultValue: 'Continue' })}
-          onPress={onNext}
-          disabled={saving || finishing}
+        <SlantButton
+          label={t('cityIntro.next', { defaultValue: 'NEXT' })}
+          onPress={handleNext}
+          disabled={saving || cover != null}
+          loading={finishing && cover == null}
+          style={styles.nextSlant}
         />
-      </View>
+      </Animated.View>
+
+      {cover ? (
+        <View style={styles.welcomePreview} pointerEvents="none">
+          <FtueWelcome preview name={playerName} city={homeCity} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.ink, paddingHorizontal: 24 },
-  // Updated UX A7: full-bleed map + bottom panel.
-  full: { flex: 1, backgroundColor: colors.obsidian, justifyContent: 'flex-end' },
-  mapPlaceholder: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surface },
-  mapScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(16,16,16,0.25)' },
-  panel: {
-    backgroundColor: colors.obsidian,
-    borderTopWidth: 1,
-    borderTopColor: colors.hairline,
-    paddingHorizontal: 24,
-    paddingTop: 28,
-  },
-  eyebrow: {
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 1.8,
-    color: colors.lime,
-    textTransform: 'uppercase',
-  },
+  screen: { flex: 1, backgroundColor: colors.obsidian, paddingHorizontal: 20 },
+  centred: { justifyContent: 'center' },
   cityTitle: {
     fontFamily: fonts.display,
-    fontSize: 52,
-    lineHeight: 54,
-    letterSpacing: -1,
+    fontSize: 32,
+    lineHeight: 36,
     color: colors.white,
     textTransform: 'uppercase',
-    marginTop: 12,
   },
-  panelBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.muted2, marginTop: 12, marginBottom: 16 },
+  journey: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: LIME_TINT, marginTop: 8, marginBottom: 20 },
+  preview: {
+    height: 270,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.surfaceLine,
+    overflow: 'hidden',
+    marginBottom: 20,
+  },
+  mapPlaceholder: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surface },
+  pinWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingBottom: 10 },
+  chip: { minHeight: 26, paddingHorizontal: 14, justifyContent: 'center', marginTop: 4 },
+  chipText: {
+    fontFamily: fonts.action,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    color: colors.obsidian,
+    textTransform: 'uppercase',
+  },
+  nextSlant: { marginTop: 4 },
+  welcomePreview: { ...StyleSheet.absoluteFillObject, zIndex: 3, elevation: 3 },
   kicker: {
     fontFamily: fonts.mono,
     fontSize: 11,
@@ -211,7 +326,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: fonts.display,
-    fontSize: 32,
+    fontSize: 26,
     letterSpacing: -0.9,
     color: colors.bone,
     textTransform: 'uppercase',
@@ -235,7 +350,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.4,
     color: colors.slate2,
     textTransform: 'uppercase',
-    backgroundColor: 'rgba(16,16,16,0.75)',
+    backgroundColor: 'rgba(0,0,0,0.75)',
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
