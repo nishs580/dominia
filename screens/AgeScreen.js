@@ -1,6 +1,7 @@
 // "SELECT YOUR AGE" (Dominia-Temp core-loop board): the display title, a
-// lime-tinted subtitle, the 1–100 AgeSlider (no thumb until the first touch),
-// a SELECTED AGE box and NEXT », disabled until an age is chosen. The box is
+// lime-tinted subtitle, the 1–100 AgeSlider (starting on DEFAULT_AGE, 20, so
+// NEXT is live from the start), a SELECTED AGE box and NEXT » (disabled only
+// while the box is cleared). The box is
 // also a numeric keyboard field: typing an age moves the slider, sliding
 // rewrites the field, and a typed value outside 1–100 clamps on leaving it
 // (lib/onboardingFlow sanitizeAgeInput + parseTypedAge). The app
@@ -21,13 +22,17 @@ import { parseTypedAge, sanitizeAgeInput } from '../lib/onboardingFlow';
 
 const LIME_TINT = 'rgba(132,255,68,0.7)';
 
+// Where the slider and the SELECTED AGE box start (product request
+// 2026-12-15). 20 derives the 18_plus band if the player taps straight on.
+export const DEFAULT_AGE = 20;
+
 export default function AgeScreen({ onNext, onBack }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const [age, setAge] = useState(null);
+  const [age, setAge] = useState(DEFAULT_AGE);
   // What the keyboard field shows; kept separate so a half-typed value (or
   // one about to clamp) isn't rewritten under the player's thumb.
-  const [ageText, setAgeText] = useState('');
+  const [ageText, setAgeText] = useState(String(DEFAULT_AGE));
 
   const onType = (value) => {
     const clean = sanitizeAgeInput(value);
