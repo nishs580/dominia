@@ -21,17 +21,16 @@ const COPY = {
     bodyKey: 'body',
     body: 'Territories are areas that players can claim by walking around their perimeter, from anywhere in the world.',
   },
+  // How to start and Claiming match the Figma 505:81 mock-up copy.
   howToStart: {
     title: 'HOW TO START?',
-    bodyKey: 'text',
-    body:
-      'Click on a territory on the map to view its challenge details, including the steps required and time limit. Start the challenge with gold or iron and complete the challenge to claim the territory.',
+    bodyKey: 'mock',
+    body: 'Tap a territory to view its challenge steps and time limit. Complete it using gold to claim the territory.',
   },
   claiming: {
     title: 'CLAIMING TERRITORY',
-    bodyKey: 'text',
-    body:
-      'Walk the required number of steps within the given time limit to claim the territory as your own. If you fail to do so, the territory will remain unclaimed.',
+    bodyKey: 'mock',
+    body: 'Walk the required steps within the time limit to claim the territory. Fail, and it remains unclaimed.',
   },
   attackDefend: {
     title: 'ATTACK OR DEFEND',

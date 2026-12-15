@@ -7,7 +7,7 @@
 // permitted "·" separator — no corner badge. Boards has no unread suffix at launch.
 
 import React, { useCallback, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ import { ChatGlyph, BoardsGlyph, LogGlyph } from './ResourceGlyphs';
 import Svg, { Polygon } from 'react-native-svg';
 import { HistoryIcon, LayersIcon, MessageSquareIcon, NavigateIcon, TrophyIcon } from './MapIcons';
 import { SlantTile } from './ui';
-import { useLayoutSize } from './ui/shared';
+import { useFadeIn, useLayoutSize } from './ui/shared';
 import { parallelogramPoints } from '../lib/slantGeometry';
 import { colors, fonts } from '../lib/theme';
 import { SHAPE_LAYER } from './ui/shared';
@@ -29,6 +29,16 @@ const FIGMA_ICON_SIZE = 18;
 // blue (selected) while the key is open.
 const FIGMA_TILE = 40;
 const FIGMA_GAP = 8;
+
+// Coach-mark furniture fades in with the coach bubble (Figma 505:81 item 7).
+function CoachFade({ style, children }) {
+  const opacity = useFadeIn();
+  return (
+    <Animated.View style={[style, { opacity }]} pointerEvents="none">
+      {children}
+    </Animated.View>
+  );
+}
 
 // White slanted chip naming a rail tile during the side-panel coach mark.
 function CoachChip({ label }) {
@@ -150,10 +160,10 @@ export default function MapSideRail({
         {figmaItems.map((item) => (
           <View key={item.key} style={styles.figmaRow} pointerEvents="box-none">
             {coach ? (
-              <View style={styles.coachLabelRow} pointerEvents="none">
+              <CoachFade style={styles.coachLabelRow}>
                 <CoachChip label={item.coachLabel} />
                 <View style={styles.coachDash} />
-              </View>
+              </CoachFade>
             ) : null}
             <SlantTile
               size={FIGMA_TILE}
@@ -174,7 +184,7 @@ export default function MapSideRail({
             </SlantTile>
           </View>
         ))}
-        {coach ? <View style={styles.coachFrame} pointerEvents="none" /> : null}
+        {coach ? <CoachFade style={styles.coachFrame} /> : null}
       </View>
     );
   }

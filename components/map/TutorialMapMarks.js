@@ -4,9 +4,10 @@
 // child, outside the territories ShapeSource, after the territory layers so
 // the marks draw on top. Every layer here owns its source.
 //
-//   howToStart    no fill, dashed grey edge on each open parcel; "TERRITORY A"
-//                 label (grey border) with steps and time limit
-//   claiming      blank parcel, dashed grey edge, the looping green trace
+//   howToStart    no fill, dashed grey edge on each open parcel; "Territory A"
+//                 label (grey border) with "Challenge: N Steps" / "Time: N min"
+//   claiming      blank parcel, dashed grey edge, the looping green trace and
+//                 its "NN% Completed" at the centre (Figma 505:81 item 2)
 //   attackDefend  red fill + dashed red edge + ATTACK; your green fill +
 //                 dashed red edge (yours under attack) + DEFEND
 //   endGoal       dashed grey edges; parcels fill your green one by one
@@ -23,7 +24,7 @@ import MapboxGL from '@rnmapbox/maps';
 import { useTranslation } from 'react-i18next';
 import PerimeterTraceLayer from './PerimeterTraceLayer';
 import CaptureFillLayer from './CaptureFillLayer';
-import { startLabelStats } from '../../lib/tutorialMapMarks';
+import { labelAboveParcel, startLabelStats } from '../../lib/tutorialMapMarks';
 import { colors, fonts } from '../../lib/theme';
 import { CONTESTED_DASH, TERRITORY_PALETTE } from '../../lib/territoryPalette';
 
@@ -54,22 +55,23 @@ function DashedParcel({ id, geometry, edge, fill = null, fillOpacity = 0.16 }) {
   );
 }
 
+// Figma 505:81 item 1: "Territory A" / "Challenge: 4560 Steps" / "Time: 42 min".
 function StartLabel({ parcel }) {
   const { t } = useTranslation();
   const s = startLabelStats(parcel.properties);
-  const walk = s.stepsText
-    ? t('tutorialMap.walkSteps', { defaultValue: 'Walk {{steps}} steps to claim it', steps: s.stepsText })
-    : t('tutorialMap.walkDistance', { defaultValue: 'Walk {{distance}} m to claim it', distance: s.distanceText });
+  const challenge = s.stepsText
+    ? t('tutorialMap.challengeSteps', { defaultValue: 'Challenge: {{steps}} Steps', steps: s.stepsText })
+    : t('tutorialMap.challengeDistance', { defaultValue: 'Challenge: {{distance}} m', distance: s.distanceText });
   return (
     <View pointerEvents="none" style={styles.startLabel}>
       <Text style={styles.startTitle} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-        {t('tutorialMap.territory', { defaultValue: 'TERRITORY {{label}}', label: parcel.label ?? '' })}
+        {t('tutorialMap.territoryName', { defaultValue: 'Territory {{label}}', label: parcel.label ?? '' })}
       </Text>
       <Text style={styles.startLine} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-        {walk}
+        {challenge}
       </Text>
       <Text style={styles.startLine} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-        {t('tutorialMap.timeLimit', { defaultValue: 'Complete the challenge in {{minutes}} min', minutes: s.minutes })}
+        {t('tutorialMap.time', { defaultValue: 'Time: {{minutes}} min', minutes: s.minutes })}
       </Text>
     </View>
   );
@@ -103,11 +105,23 @@ export default function TutorialMapMarks({ selection }) {
               key={`start-${p.id}`}
               id={`tutorial-start-${p.label ?? p.id}`}
               geometry={p.geometry}
-              edge={TERRITORY_PALETTE.openOutline}
+              // The grey open outline vanished into the grey roads on device
+              // (2026-12-15): each candidate gets the dashed-green target edge
+              // and a light fill so the three read as separate territories.
+              edge={TERRITORY_PALETTE.onboardingTarget}
+              fill={TERRITORY_PALETTE.onboardingTarget}
+              fillOpacity={0.12}
             />
           ))}
           {parcels.map((p) => (
-            <MapboxGL.MarkerView key={`start-label-${p.id}`} coordinate={lngLat(p.centroid)} anchor={{ x: 0.5, y: 0.5 }} allowOverlap>
+            // Above the parcel, not on it, so its outline stays visible
+            // (on-device check 2026-12-15: centred labels hid B and C).
+            <MapboxGL.MarkerView
+              key={`start-label-${p.id}`}
+              coordinate={labelAboveParcel(p.geometry, p.centroid) ?? lngLat(p.centroid)}
+              anchor={{ x: 0.5, y: 1 }}
+              allowOverlap
+            >
               <StartLabel parcel={p} />
             </MapboxGL.MarkerView>
           ))}
@@ -119,7 +133,7 @@ export default function TutorialMapMarks({ selection }) {
       return (
         <>
           <DashedParcel id="tutorial-claim" geometry={p.geometry} edge={TERRITORY_PALETTE.openOutline} />
-          <PerimeterTraceLayer loop blink geometry={p.geometry} idPrefix="tutorial-trace" />
+          <PerimeterTraceLayer loop blink geometry={p.geometry} idPrefix="tutorial-trace" percentAt={lngLat(p.centroid)} />
         </>
       );
     }
@@ -171,6 +185,7 @@ export default function TutorialMapMarks({ selection }) {
 const styles = StyleSheet.create({
   startLabel: {
     alignItems: 'center',
+    marginBottom: 6, // a small gap above the parcel's top edge
     paddingHorizontal: 8,
     paddingVertical: 4,
     backgroundColor: 'rgba(1,4,15,0.72)',
@@ -183,7 +198,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 16,
     color: '#FDFDFD',
-    textTransform: 'uppercase',
   },
   startLine: { fontFamily: fonts.body, fontSize: 10, lineHeight: 13, color: '#FDFDFD' },
   roleLabel: {

@@ -7,9 +7,14 @@
 // home_city. With home_bases on, the visible set-your-base step comes first
 // (mode 'setBase'): the player taps the map to place the pin, as in today's
 // OnboardingScreen.
+//
+// NEXT (Figma 505:81 item 4) is a transition, not a cut: the map preview
+// zooms until it covers the screen while the copy fades, and the map's
+// "Walk it to own it" panel rises from the bottom as it lands (FtueWelcome).
+// The "+60 Gold collected" note is gone — the Gold lands on Daily Rewards.
 
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Camera, MapView, MarkerView, setAccessToken } from '@rnmapbox/maps';
@@ -17,6 +22,9 @@ import { colors, fonts } from '../lib/theme';
 import StaticMapBackdrop from '../components/StaticMapBackdrop';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
 import { SlantButton } from '../components/ui';
+import { useReduceMotion } from '../components/ui/shared';
+import { FtueWelcome } from '../components/WelcomeOverlay';
+import { clearFtuePrime, primeFtueWelcome, setTutorialDeckActive } from '../lib/tutorialMapStore';
 
 setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? '');
 
@@ -49,6 +57,9 @@ function PrimaryButton({ label, onPress, disabled }) {
 }
 
 const LIME_TINT = 'rgba(132,255,68,0.7)';
+
+// NEXT's zoom of the map preview to cover the screen.
+const ZOOM_MS = 700;
 
 // Red drop pin with a white dot, tip at the bottom centre.
 function MapPin() {
@@ -126,8 +137,8 @@ export default function CityIntroScreen({
   pin,
   pinStatus,
   homeCity,
+  playerName = null,
   usedFallback,
-  claimNote,
   finishing,
   finishError,
   suggestedCentre,
@@ -138,6 +149,45 @@ export default function CityIntroScreen({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const padding = { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 };
+  const { width: winW, height: winH } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  // Preview frame in screen coordinates, and the zoom-to-cover progress.
+  const previewRef = useRef(null);
+  const [cover, setCover] = useState(null); // { scale, dx, dy }
+  const zoom = useRef(new Animated.Value(0)).current;
+
+  // Finishing failed: put the preview back so the error and NEXT show again.
+  useEffect(() => {
+    if (!finishError) return;
+    zoom.setValue(0);
+    setCover(null);
+    clearFtuePrime();
+    setTutorialDeckActive(false);
+  }, [finishError, zoom]);
+
+  const handleNext = () => {
+    primeFtueWelcome({ name: playerName, city: homeCity });
+    if (reduceMotion || !previewRef.current?.measureInWindow) {
+      onNext?.();
+      return;
+    }
+    previewRef.current.measureInWindow((x, y, w, h) => {
+      if (w > 0 && h > 0) {
+        setCover({
+          scale: Math.max(winW / w, winH / h),
+          dx: winW / 2 - (x + w / 2),
+          dy: winH / 2 - (y + h / 2),
+        });
+        Animated.timing(zoom, {
+          toValue: 1,
+          duration: ZOOM_MS,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }).start();
+      }
+      onNext?.();
+    });
+  };
 
   if (mode === 'setBase') {
     return (
@@ -153,20 +203,39 @@ export default function CityIntroScreen({
   }
 
   const saving = pinStatus === 'saving';
+  const copyFade = { opacity: zoom.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }) };
+  const previewZoom = cover
+    ? {
+      zIndex: 2,
+      transform: [
+        { translateX: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, cover.dx] }) },
+        { translateY: zoom.interpolate({ inputRange: [0, 1], outputRange: [0, cover.dy] }) },
+        { scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1, cover.scale] }) },
+      ],
+    }
+    : null;
   const city = homeCity || t('cityIntro.yourCity', { defaultValue: 'Your city' });
 
   return (
     <View style={[styles.screen, styles.centred, padding]}>
-      <Text style={styles.cityTitle} accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={2}>
-        {saving
-          ? t('cityIntro.locating', { defaultValue: 'Locating…' })
-          : t('cityIntro.title', { city, defaultValue: '{{city}} Map' })}
-      </Text>
-      <Text style={styles.journey} maxFontSizeMultiplier={1.4}>
-        {t('cityIntro.journey', { city, defaultValue: 'Let’s start your journey from {{city}}' })}
-      </Text>
+      <Animated.View style={copyFade}>
+        <Text style={styles.cityTitle} accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={2}>
+          {saving
+            ? t('cityIntro.locating', { defaultValue: 'Locating…' })
+            : t('cityIntro.title', { city, defaultValue: '{{city}} Map' })}
+        </Text>
+        <Text style={styles.journey} maxFontSizeMultiplier={1.4}>
+          {t('cityIntro.journey', { city, defaultValue: 'Let’s start your journey from {{city}}' })}
+        </Text>
+      </Animated.View>
 
-      <View style={styles.preview} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <Animated.View
+        ref={previewRef}
+        collapsable={false}
+        style={[styles.preview, previewZoom]}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
         {pin ? <StaticMapBackdrop centre={pin} zoom={13} /> : <View style={styles.mapPlaceholder} />}
         {pin ? (
           <View style={styles.pinWrap} pointerEvents="none">
@@ -176,35 +245,42 @@ export default function CityIntroScreen({
         ) : (
           <ActivityIndicator color={colors.white} style={styles.mapLoading} />
         )}
-      </View>
+      </Animated.View>
 
-      {usedFallback ? (
-        <Text style={styles.note}>
-          {t('cityIntro.locationOff', {
-            defaultValue: 'Location is off, so you start from the city centre. You can play from anywhere.',
-          })}
-        </Text>
-      ) : null}
-      {pinStatus === 'failed' ? (
-        <View style={styles.failRow}>
-          <Text style={[styles.note, styles.failText]}>
-            {t('cityIntro.saveFailed', { defaultValue: "Couldn't save your home city." })}
+      <Animated.View style={copyFade}>
+        {usedFallback ? (
+          <Text style={styles.note}>
+            {t('cityIntro.locationOff', {
+              defaultValue: 'Location is off, so you start from the city centre. You can play from anywhere.',
+            })}
           </Text>
-          <Pressable accessibilityRole="button" onPress={onRetryPin} hitSlop={8} style={styles.retry}>
-            <Text style={styles.retryText}>{t('common.retry')}</Text>
-          </Pressable>
+        ) : null}
+        {pinStatus === 'failed' ? (
+          <View style={styles.failRow}>
+            <Text style={[styles.note, styles.failText]}>
+              {t('cityIntro.saveFailed', { defaultValue: "Couldn't save your home city." })}
+            </Text>
+            <Pressable accessibilityRole="button" onPress={onRetryPin} hitSlop={8} style={styles.retry}>
+              <Text style={styles.retryText}>{t('common.retry')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {finishError ? <Text style={styles.note}>{t('onboarding.saveFailedBody')}</Text> : null}
+
+        <SlantButton
+          label={t('cityIntro.next', { defaultValue: 'NEXT' })}
+          onPress={handleNext}
+          disabled={saving || cover != null}
+          loading={finishing && cover == null}
+          style={styles.nextSlant}
+        />
+      </Animated.View>
+
+      {cover ? (
+        <View style={styles.welcomePreview} pointerEvents="none">
+          <FtueWelcome preview name={playerName} city={homeCity} />
         </View>
       ) : null}
-      {claimNote ? <Text style={styles.note}>{claimNote}</Text> : null}
-      {finishError ? <Text style={styles.note}>{t('onboarding.saveFailedBody')}</Text> : null}
-
-      <SlantButton
-        label={t('cityIntro.next', { defaultValue: 'NEXT' })}
-        onPress={onNext}
-        disabled={saving}
-        loading={finishing}
-        style={styles.nextSlant}
-      />
     </View>
   );
 }
@@ -239,6 +315,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   nextSlant: { marginTop: 4 },
+  welcomePreview: { ...StyleSheet.absoluteFillObject, zIndex: 3, elevation: 3 },
   kicker: {
     fontFamily: fonts.mono,
     fontSize: 11,

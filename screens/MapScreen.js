@@ -71,11 +71,11 @@ import RelocateSheet from '../components/RelocateSheet';
 import CoachMark from '../components/CoachMark';
 import { COACH_EVENTS, COACH_FLAG_NAMES, COACH_STEPS, coachReduce, initialCoachState } from '../lib/coachMarks';
 import { TUTORIAL_NAMES } from '../lib/onboardingFlow';
-import { getTutorialCard, onTutorialCard } from '../lib/tutorialMapStore';
+import { getTutorialCard, getTutorialDeckActive, onTutorialCard, onTutorialDeckActive } from '../lib/tutorialMapStore';
 import { CONTESTED_DASH, TERRITORY_PALETTE, openOutline } from '../lib/territoryPalette';
 import { shouldShowMapSearch } from '../lib/mapChrome';
 import { coachAnchorCoordinate, coachBubblePlacement, coachChipCoordinate, coachFitPadding, coachFrameBounds } from '../lib/coachFraming';
-import { FIT_MS, boundsFromBbox, nextTutorialSelection, toLatLng, tutorialFitPadding } from '../lib/tutorialMapMarks';
+import { FIT_MS, boundsFromBbox, nextTutorialSelection, toLatLng, tutorialFitPadding, tutorialMinSpan } from '../lib/tutorialMapMarks';
 import { relocateTarget } from '../lib/relocate';
 import { PinIcon } from '../components/MapIcons';
 import { visibleMapLayers } from '../lib/mapLayers';
@@ -134,6 +134,8 @@ const CITY_CENTRES = {
 const INITIAL_ZOOM = 14;
 // Coach B2 camera fit (plan 2026-11-30-003).
 const COACH_FIT_MS = 700;
+// Main screen alone after the deck ends, before the explanations fade in.
+const COACH_HOLD_MS = 2500;
 
 // Beat 1 camera hook (first-claim spine): city-wide open, a beat of stillness,
 // then one flight down to the home pin + objective. No copy over the move.
@@ -1561,6 +1563,10 @@ export default function MapScreen() {
   const [coach, setCoach] = useState(() => initialCoachState());
   const [coachReady, setCoachReady] = useState(false);
   const [tutorialDone, setTutorialDone] = useState(false);
+  // The deck finished just now (not in an earlier session): the main screen
+  // shows alone for a moment before the explanations fade in (Figma 505:81
+  // item 7).
+  const [coachHold, setCoachHold] = useState(false);
   const dispatchCoach = useCallback((event) => setCoach((s) => coachReduce(s, event)), []);
   const coachActive = coach.step === COACH_STEPS.SIDE_PANEL
     || coach.step === COACH_STEPS.TAP_TERRITORY
@@ -1582,7 +1588,10 @@ export default function MapScreen() {
       setCoachReady(true);
     })();
     const unsubscribe = onWalkthroughFired(({ userId: who, name }) => {
-      if (who === userId && name === lastTutorial) setTutorialDone(true);
+      if (who === userId && name === lastTutorial) {
+        setCoachHold(true);
+        setTutorialDone(true);
+      }
     });
     return () => {
       cancelled = true;
@@ -3121,6 +3130,18 @@ export default function MapScreen() {
     return onTutorialCard(setTutorialCardId);
   }, [figmaModeEarly]);
 
+  // Any FTUE screen up (welcome or a card): the map behind drops its top
+  // bar, search, side rail and RELOCATE (Figma 505:81 item 8).
+  const [tutorialDeckActive, setTutorialDeckActiveState] = useState(() => (figmaModeEarly ? getTutorialDeckActive() : false));
+  useEffect(() => {
+    if (!figmaModeEarly) {
+      setTutorialDeckActiveState(false);
+      return undefined;
+    }
+    setTutorialDeckActiveState(getTutorialDeckActive());
+    return onTutorialDeckActive(setTutorialDeckActiveState);
+  }, [figmaModeEarly]);
+
   // { cardId, parcels, bbox } | null. Re-picked when the card changes or the
   // loaded features change (first fetch arriving), but kept as-is while its
   // parcels stay loaded so viewport refetches never reshuffle the marks.
@@ -3140,10 +3161,11 @@ export default function MapScreen() {
   // Frame each new selection above the card sheet. Marks didInitialCenter so
   // the home-centering effect never yanks the camera back.
   useEffect(() => {
-    const bounds = boundsFromBbox(tutorialSelection?.bbox);
+    const cardId = tutorialSelection?.cardId ?? null;
+    const bounds = boundsFromBbox(tutorialSelection?.bbox, { minSpanDeg: tutorialMinSpan(cardId) });
     if (!bounds || !cameraRef.current) return;
     didInitialCenterRef.current = true;
-    cameraRef.current.fitBounds(bounds.ne, bounds.sw, tutorialFitPadding(winH), FIT_MS);
+    cameraRef.current.fitBounds(bounds.ne, bounds.sw, tutorialFitPadding(winH, cardId), FIT_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tutorialSelection]);
 
@@ -3307,14 +3329,19 @@ export default function MapScreen() {
   }, [territories.features]);
 
   // ── Coach marks: when they start and what moves them (Figma mode) ────────
+  useEffect(() => {
+    if (!coachHold) return undefined;
+    const timer = setTimeout(() => setCoachHold(false), COACH_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [coachHold]);
   const coachSelectedId = selectedFeature?.id ?? selectedFeature?.properties?.id ?? null;
   const objectiveSelected = coachSelectedId != null && objectiveFeature?.id != null && coachSelectedId === objectiveFeature.id;
   useEffect(() => {
-    if (!figmaChrome || !coachReady || !tutorialDone) return;
+    if (!figmaChrome || !coachReady || !tutorialDone || coachHold) return;
     if (coach.step !== COACH_STEPS.IDLE) return;
     if (!objectiveActive || flightActive || spineFlightPending || defendModel) return;
     dispatchCoach({ type: COACH_EVENTS.START, cardOpen: objectiveSelected });
-  }, [figmaChrome, coachReady, tutorialDone, coach.step, objectiveActive, objectiveSelected, flightActive, spineFlightPending, defendModel, dispatchCoach]);
+  }, [figmaChrome, coachReady, tutorialDone, coachHold, coach.step, objectiveActive, objectiveSelected, flightActive, spineFlightPending, defendModel, dispatchCoach]);
   useEffect(() => {
     if (coach.step === COACH_STEPS.TAP_TERRITORY && objectiveSelected) {
       dispatchCoach(COACH_EVENTS.TERRITORY_SELECTED);
@@ -3734,7 +3761,7 @@ export default function MapScreen() {
       </MapboxGL.MapView>
       {/* Figma top bar: avatar, Gold panel, territory search (legacy_tabs
           off). Inside the map wrap so it sits below the in-flow banners. */}
-      {figmaChrome && !flightActive ? (
+      {figmaChrome && !flightActive && !tutorialDeckActive ? (
         <MapTopBar
           gold={myPlayer ? (myPlayer.gold ?? 0) : null}
           level={myPlayer?.level ?? null}
@@ -3837,7 +3864,7 @@ export default function MapScreen() {
         />
       )}
       {/* Figma C1: RELOCATE (bottom-left) opens the Relocate sheet (C9/C10). */}
-      {figmaChrome && !hideRelocate && !flightActive && selected == null && !coachActive ? (
+      {figmaChrome && !hideRelocate && !flightActive && selected == null && !coachActive && !tutorialDeckActive ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('map.relocate.buttonA11y', { defaultValue: 'Jump the map to one of your territories' })}
@@ -3856,7 +3883,7 @@ export default function MapScreen() {
           // The full territory sheet grows past the rail when expanded (MORE),
           // and the rail would cover its close button, so step aside while it
           // is open. The compact Figma card sits below the rail and keeps it.
-          hidden={flightActive || searchActive || (fullSheetOn && selected != null)}
+          hidden={flightActive || searchActive || tutorialDeckActive || (fullSheetOn && selected != null)}
           keyOpen={legendOpen}
           onToggleKey={() => setLegendOpen((o) => !o)}
           onLocate={recenter}

@@ -2,7 +2,7 @@
 // lib/onboardingFlow — age → daily rewards → permissions → city
 // intro (silent home pin, or set-your-base with home_bases on) — then marks
 // the player onboarded and opens the map, where OnboardingTutorialLifecycle
-// shows the FTUE welcome, the WELCOME TO DOMINIA card and the core-loop cards.
+// shows the FTUE welcome and the core-loop cards.
 //
 // Mounted by the 'Onboarding' route when legacy_tabs is off (App.js
 // OnboardingRoute); with it on, today's OnboardingScreen mounts unchanged.
@@ -32,7 +32,7 @@ import { getDailyReward, claimDailyReward, isAlreadyClaimed } from '../lib/daily
 import { getFlag } from '../lib/flags';
 import { setHomePin } from '../lib/homePinApi';
 import { saveHomePin as saveHomePinToDevice } from '../lib/homePinCache';
-import { patchMe, setAgeBand } from '../lib/meApi';
+import { getMe, patchMe, setAgeBand } from '../lib/meApi';
 import { markFired } from '../lib/walkthroughFlags';
 import {
   STEPS,
@@ -97,7 +97,6 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
   // Daily reward shown during onboarding: { status, reward }.
   const [reward, setReward] = useState({ status: 'loading', reward: null });
   const [rewardNonce, setRewardNonce] = useState(0);
-  const [claimNote, setClaimNote] = useState(null);
   const ranSeq = useRef(0);
   const mounted = useRef(true);
   useEffect(() => () => {
@@ -192,10 +191,9 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
           // Already-claimed (409) counts as collected.
           claimDailyReward({ clerkGetToken: stableGetToken }).then((res) => {
             if (res.ok || isAlreadyClaimed(res)) {
+              // The Gold lands on the Daily Rewards screen itself; the city
+              // map no longer repeats it (Figma 505:81 item 4).
               const amount = res.ok ? res.data.gold_awarded : reward.reward?.amount ?? null;
-              if (mounted.current && amount != null) {
-                setClaimNote(t('dailyReward.collected', { amount, defaultValue: '+{{amount}} Gold collected' }));
-              }
               safeDispatch({ type: 'REWARD_CLAIMED', amount });
             } else {
               console.log('[figmaOnboarding] daily reward claim failed', res.status, res.code);
@@ -223,6 +221,21 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
       }
     }
   }, [state.seq, state.effects, stableGetToken, userId, i18n.language, navigation, safeDispatch, t, reward.reward]);
+
+  // The city intro previews the map's "WELCOME, <NAME>" panel during its NEXT
+  // zoom (Figma 505:81 item 4), so fetch the name while the player reads it.
+  const [playerName, setPlayerName] = useState(null);
+  const atCityIntro = state.step === STEPS.CITY_INTRO;
+  useEffect(() => {
+    if (!atCityIntro || playerName) return undefined;
+    let cancelled = false;
+    getMe({ clerkGetToken: stableGetToken }).then((res) => {
+      if (!cancelled && res.ok) setPlayerName(res.data?.player?.username ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [atCityIntro, playerName, stableGetToken]);
 
   switch (state.step) {
     case STEPS.AGE:
@@ -270,8 +283,8 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
           pin={state.pin}
           pinStatus={state.pinStatus}
           homeCity={state.homeCity}
+          playerName={playerName}
           usedFallback={state.usedFallback}
-          claimNote={claimNote}
           finishing={state.step === STEPS.FINISHING}
           finishError={state.finishError}
           suggestedCentre={state.suggestedCentre}
@@ -283,7 +296,6 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
 
     case STEPS.USERNAME:
     case STEPS.FTUE:
-    case STEPS.WELCOME:
     case STEPS.TUTORIAL:
     case STEPS.DONE:
       // Finished (the map is replacing this screen) or back to choose-name.

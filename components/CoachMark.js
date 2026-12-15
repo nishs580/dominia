@@ -22,7 +22,8 @@
 // SKIP (bottom-left, after the dashes) ends the coach marks for good.
 
 import React, { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFadeIn } from './ui/shared';
 import { useTranslation } from 'react-i18next';
 import { colors, fonts } from '../lib/theme';
 
@@ -79,6 +80,8 @@ function Bubble({ children, pointer = 'up', align = 'right', pointerLeft = null,
 
 export default function CoachMark({ step, onContinue, onSkip, anchor = null }) {
   const { t } = useTranslation();
+  // Fades in (Figma 505:81 item 7) — the main screen shows alone first.
+  const opacity = useFadeIn();
 
   const body = step === 'sidePanel'
     ? t('map.coach.sidePanelBody', {
@@ -113,24 +116,26 @@ export default function CoachMark({ step, onContinue, onSkip, anchor = null }) {
 
   if (step === 'sidePanel') {
     return (
-      <Pressable
-        style={styles.scrim}
-        onPress={onContinue}
-        accessibilityRole="button"
-        accessibilityLabel={t('map.coach.tapToContinue', { defaultValue: 'TAP TO CONTINUE' })}
-      >
-        <Bubble pointer="up" align="right" style={styles.sidePanelBubble}>
-          <Text style={styles.bubbleText} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite">
-            {body}
-          </Text>
-        </Bubble>
-        {footer}
-      </Pressable>
+      <Animated.View style={[styles.fadeWrap, { opacity }]} pointerEvents="box-none">
+        <Pressable
+          style={styles.scrim}
+          onPress={onContinue}
+          accessibilityRole="button"
+          accessibilityLabel={t('map.coach.tapToContinue', { defaultValue: 'TAP TO CONTINUE' })}
+        >
+          <Bubble pointer="up" align="right" style={styles.sidePanelBubble}>
+            <Text style={styles.bubbleText} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite">
+              {body}
+            </Text>
+          </Bubble>
+          {footer}
+        </Pressable>
+      </Animated.View>
     );
   }
 
   return (
-    <View style={styles.passThrough} pointerEvents="box-none">
+    <Animated.View style={[styles.passThrough, { opacity }]} pointerEvents="box-none">
       <Bubble
         pointer="up"
         align="center"
@@ -142,7 +147,7 @@ export default function CoachMark({ step, onContinue, onSkip, anchor = null }) {
         </Text>
       </Bubble>
       {footer}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -171,6 +176,11 @@ const styles = StyleSheet.create({
   scrim: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.72)',
+    zIndex: 70,
+    elevation: 70,
+  },
+  fadeWrap: {
+    ...StyleSheet.absoluteFillObject,
     zIndex: 70,
     elevation: 70,
   },

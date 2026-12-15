@@ -2,8 +2,8 @@
 // size for the SVG backgrounds, unique gradient ids, and the dev-only
 // accessibility label check.
 
-import { useCallback, useEffect, useId, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing } from 'react-native';
 
 /** Tracks the measured { w, h } of a view. Starts at 0×0 (empty polygon). */
 export function useLayoutSize() {
@@ -65,4 +65,29 @@ export function useReduceMotion() {
     };
   }, []);
   return reduceMotion;
+}
+
+/**
+ * An opacity that fades 0 → 1 once on mount (Figma 505:81 item 7: the main
+ * screen explanations fade in). Reduce Motion shows it at once.
+ * @returns {Animated.Value}
+ */
+export function useFadeIn(durationMs = 400) {
+  const reduceMotion = useReduceMotion();
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      opacity.setValue(1);
+      return undefined;
+    }
+    const anim = Animated.timing(opacity, {
+      toValue: 1,
+      duration: durationMs,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [reduceMotion, opacity, durationMs]);
+  return opacity;
 }

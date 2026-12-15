@@ -264,7 +264,10 @@ export default function App() {
           <Stack.Screen name="Username" component={UsernameScreen} />
           <Stack.Screen name="Onboarding" component={OnboardingRoute} />
           <Stack.Screen name="SessionMismatch" component={SessionMismatchScreen} />
-          <Stack.Screen name="MainTabs" component={TabNavigator} />
+          {/* Fade in: onboarding's city map zooms its preview to cover the
+              screen first, so a slide would break the transition (Figma
+              505:81 item 4). */}
+          <Stack.Screen name="MainTabs" component={TabNavigator} options={{ animation: 'fade' }} />
           <Stack.Screen
             name="DailyReward"
             component={DailyRewardScreen}

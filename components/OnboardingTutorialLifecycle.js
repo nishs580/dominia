@@ -8,9 +8,9 @@
 //   - the deck has not been finished or skipped (last card's name unset),
 //   - the root route is MainTabs (so never over Daily Rewards or a challenge).
 //
-// Order (lib/onboardingFlow): FTUE welcome "WALK IT TO OWN IT." → "WELCOME TO
-// DOMINIA" (tap to continue) → five core-loop cards. SKIP anywhere, or NEXT on
-// the last card, marks all five cards seen. The one-off demo claim
+// Order (lib/onboardingFlow): FTUE welcome "WALK IT TO OWN IT." → five
+// core-loop cards. SKIP anywhere, or NEXT on the last card, marks all five
+// cards seen. The one-off demo claim
 // (screens/DemoClaimScreen) follows only when skip_demo_claim is off and this
 // player hasn't been through it on this device (DEMO_CLAIM_FLAG).
 //
@@ -20,13 +20,19 @@
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Modal } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
-import WelcomeOverlay, { FtueWelcome } from './WelcomeOverlay';
+import { FtueWelcome } from './WelcomeOverlay';
 import TutorialCards from './TutorialCards';
 import { useFlag } from '../lib/flags';
 import { getMe } from '../lib/meApi';
 import { navigationRef } from '../lib/navigation';
 import { hasFired, markFired, onWalkthroughFired } from '../lib/walkthroughFlags';
-import { clearTutorialCard, setTutorialCard } from '../lib/tutorialMapStore';
+import {
+  clearFtuePrime,
+  clearTutorialCard,
+  getFtuePrime,
+  setTutorialCard,
+  setTutorialDeckActive,
+} from '../lib/tutorialMapStore';
 import {
   DEMO_CLAIM_FLAG,
   STEPS,
@@ -68,7 +74,13 @@ export default function OnboardingTutorialLifecycle() {
       hasFired(userId, TUTORIAL_PENDING_FLAG),
       hasFired(userId, TUTORIAL_NAMES[TUTORIAL_NAMES.length - 1]),
     ]);
-    setEligible(pending && !done);
+    const ok = pending && !done;
+    // A city-intro prime with no deck to show: let the map have its chrome.
+    if (!ok && getFtuePrime()) {
+      clearFtuePrime();
+      setTutorialDeckActive(false);
+    }
+    setEligible(ok);
   }, [legacyTabs, isSignedIn, userId]);
 
   useEffect(() => {
@@ -118,11 +130,21 @@ export default function OnboardingTutorialLifecycle() {
     }
   }, [state.seq, state.effects, userId, skipDemoClaim]);
 
-  const showing = state.step === STEPS.FTUE || state.step === STEPS.WELCOME || state.step === STEPS.TUTORIAL;
+  const showing = state.step === STEPS.FTUE || state.step === STEPS.TUTORIAL;
   const visible = eligible && atMap && showing;
 
+  // The city intro already played the welcome panel's rise and knows the
+  // name and city (lib/tutorialMapStore primeFtueWelcome): take over in
+  // place — no second rise, no Modal fade, no blank name while getMe runs.
+  const primeRef = useRef(null);
+  if (visible && primeRef.current == null) {
+    primeRef.current = getFtuePrime() ?? false;
+    clearFtuePrime();
+  }
+  const prime = primeRef.current || null;
+
   // Tell the map which core-loop card is up so it marks that card's real
-  // parcels (plan 2026-11-30-001 U4). Null on the FTUE / WELCOME steps, once
+  // parcels (plan 2026-11-30-001 U4). Null on the FTUE step, once
   // the deck ends, while the Modal is hidden (off MainTabs) and on unmount.
   const cardId = visible && state.step === STEPS.TUTORIAL
     ? (TUTORIAL_CARDS[state.tutorialIndex] ?? TUTORIAL_CARDS[0]).id
@@ -131,7 +153,14 @@ export default function OnboardingTutorialLifecycle() {
     if (cardId) setTutorialCard(cardId);
     else clearTutorialCard();
   }, [cardId]);
-  useEffect(() => () => clearTutorialCard(), []);
+  // Any FTUE screen up → the map behind drops its buttons and search.
+  useEffect(() => {
+    setTutorialDeckActive(visible);
+  }, [visible]);
+  useEffect(() => () => {
+    clearTutorialCard();
+    setTutorialDeckActive(false);
+  }, []);
 
   if (!visible) return null;
 
@@ -139,9 +168,15 @@ export default function OnboardingTutorialLifecycle() {
 
   let content;
   if (state.step === STEPS.FTUE) {
-    content = <FtueWelcome name={me.name} city={me.city} onGo={() => dispatch({ type: 'FTUE_GO' })} onSkip={skip} />;
-  } else if (state.step === STEPS.WELCOME) {
-    content = <WelcomeOverlay onContinue={() => dispatch({ type: 'WELCOME_TAP' })} />;
+    content = (
+      <FtueWelcome
+        name={me.name ?? prime?.name}
+        city={me.city ?? prime?.city}
+        risen={prime != null}
+        onGo={() => dispatch({ type: 'FTUE_GO' })}
+        onSkip={skip}
+      />
+    );
   } else {
     content = (
       <TutorialCards index={state.tutorialIndex} onNext={() => dispatch({ type: 'TUTORIAL_NEXT' })} onSkip={skip} />
@@ -149,7 +184,7 @@ export default function OnboardingTutorialLifecycle() {
   }
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={skip}>
+    <Modal visible transparent animationType={prime ? 'none' : 'fade'} statusBarTranslucent onRequestClose={skip}>
       {content}
     </Modal>
   );
