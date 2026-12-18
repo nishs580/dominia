@@ -1,3 +1,7 @@
+// Must stay the first import: installs Crashlytics' global JS error and
+// unhandled-rejection handlers before any other module evaluates.
+import './lib/initCrashReporting';
+
 import { getMessaging, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
 
 // No-op background message handler. The OS displays the notification (from the

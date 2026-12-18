@@ -44,7 +44,12 @@ import DailyRewardScreen from './screens/DailyRewardScreen';
 import AuthGate from './components/AuthGate';
 import ActivitySyncLifecycle from './components/ActivitySyncLifecycle';
 import FcmLifecycle from './components/FcmLifecycle';
+<<<<<<< HEAD
 import FlagsLifecycle from './components/FlagsLifecycle';
+=======
+import CrashReportingLifecycle from './components/CrashReportingLifecycle';
+import RootErrorBoundary from './components/RootErrorBoundary';
+>>>>>>> f5b79e5 (Add Firebase Crashlytics crash reporting)
 import StreakBreakLifecycle from './components/StreakBreakLifecycle';
 import OnboardingTutorialLifecycle from './components/OnboardingTutorialLifecycle';
 import { navigationRef, onNavigationReady } from './lib/navigation';
@@ -245,11 +250,13 @@ export default function App() {
   }
 
   return (
+    <RootErrorBoundary>
     <ClerkProvider
       publishableKey="pk_test_bGVuaWVudC1nb29zZS01My5jbGVyay5hY2NvdW50cy5kZXYk"
       tokenCache={tokenCache}
     >
       <SafeAreaProvider>
+      <CrashReportingLifecycle />
       <ActivitySyncLifecycle />
       <FcmLifecycle />
       <FlagsLifecycle />
@@ -316,6 +323,7 @@ export default function App() {
       <Toast />
       </SafeAreaProvider>
     </ClerkProvider>
+    </RootErrorBoundary>
   );
 }
 

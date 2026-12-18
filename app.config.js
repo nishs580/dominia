@@ -74,6 +74,11 @@ module.exports = {
         },
       ],
       '@react-native-firebase/app',
+      // Android only: applies the Crashlytics Gradle plugin (verified via
+      // prebuild). On iOS this plugin adds nothing — the
+      // dSYM-upload run-script phase must be added before the iOS build ships,
+      // or iOS crash stacks arrive unsymbolicated.
+      '@react-native-firebase/crashlytics',
       [
         '@rnmapbox/maps',
         {
