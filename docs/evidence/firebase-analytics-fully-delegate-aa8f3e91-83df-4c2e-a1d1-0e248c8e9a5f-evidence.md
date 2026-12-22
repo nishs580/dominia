@@ -12,7 +12,7 @@ updatedAt: 2026-12-22
 
 - Request and intended outcome: add Firebase Analytics and Performance Monitoring to the Dominia Android app. Analytics collects nothing until the player consents (Release blocker 6). Release priority 2 of 10, target 8 January.
 - Deliverables and review surface: local branch `feature/firebase-analytics` (from `62ad662`) in the `dominia-main-crashlytics` worktree. There is no remote, so there is no PR.
-- Current status: code approved and committed (`dc361cd`); task 8 closed by the manager; Performance console check open.
+- Current status: code approved and committed (`dc361cd`, evidence `5041ce8`); task 8 closed, with DebugView and Performance verified by the manager.
 - Scratch root: `FRAIM-temp/aa8f3e91-83df-4c2e-a1d1-0e248c8e9a5f`
 
 ## Delegation ledger
@@ -32,7 +32,7 @@ updatedAt: 2026-12-22
 - [x] 5. Clerk user id after AuthGate, cleared on sign-out
 - [x] 6. Core events (onboarding, claim, contest, defend, push open, share). Daily reward: does not exist in this copy; open with the manager's team
 - [x] 7. Performance: automatic traces only, behind the same consent switch (manager decision)
-- [x] 8. npm test, local release build on the phone, DebugView (verified by the manager), EAS commands. Performance console check is open with the manager
+- [x] 8. npm test, local release build on the phone, DebugView and Performance (verified by the manager), EAS commands
 - [x] Release blocker 3: RootErrorBoundary Jest test (fallback and button shown, recordRenderError called, button restores the children)
 - [x] PROJECT_STATE.md and event doc updated; code committed as `dc361cd` with approval. The task-8 evidence and screenshots are uncommitted, awaiting approval.
 
@@ -262,7 +262,7 @@ Verdict: **correction needed**.
 | Tasks 1-7 and the RootErrorBoundary test | Done, committed `dc361cd`, 884/884 tests, exit 0 |
 | Task 8: release build, install, logcat consent proof | Done (Swen, reviewed by MANDY) |
 | Task 8: DebugView | Verified by the manager, 22 Dec |
-| Task 8: Performance app-start and network traces, Mapbox tile URL check | **Open**: the manager checks the console on 23 Dec |
+| Task 8: Performance app-start and network traces, Mapbox tile URL check | Verified by the manager (see item 13): `_app_start` 187 ms, 2 samples; foreground and background traces; network traces for the backend, Clerk and Supabase; no api.mapbox.com requests |
 | Consent screen screenshot | Not taken: it needs app data cleared, and the manager closed task 8 without it |
 | EAS preview build | Blocked: vaish2905 has no project access. Commands are in the child evidence file and the conversation |
 | Daily reward event | Open: no such feature in this copy |
@@ -316,3 +316,24 @@ Verdict: **correction needed**.
 - **Approved revision**: `dc361cd`, plus the uncommitted task-8 evidence, screenshots and synthesis presented at submission
 - **Decision and source**: "Approved." with selected review action {"label":"Approve"} (Hub conversation). This answers the offer "Reply 'approve' and I'll commit them on the branch, with no push."
 - **Selected delivery action**: plain approval (deliveryActionId null). The evidence is committed locally as offered. No push, merge or EAS build.
+
+### Feedback Round 6 — 2026-12-23
+
+- **Review surface**: Hub conversation
+- **Reviewed revision**: `5041ce8`
+- **Collected at**: 2026-12-23
+
+#### Item 13 — Performance verified by the manager; task 8 closed
+
+- **Reviewer**: manager
+- **Received at**: 2026-12-23
+- **Where**: conversation
+- **Feedback**: "I checked Firebase myself. DebugView shows live screen_view events from the Nothing A015 and the user id, with 0 errors. Performance shows _app_start (187 ms, 2 samples), foreground and background traces, and network traces for our backend, Clerk and Supabase. No api.mapbox.com requests appear (SR-2 resolved for this test). Debug mode on the phone is off. Please add this to the evidence file and close task 8. Don't push."
+- **Resolution**: task 8 is fully closed. Performance automatic traces (app start, foreground, background, network) are verified in the console. SR-2 (Mapbox tile URLs in network traces) is resolved for this test session: no api.mapbox.com requests were recorded. This is one session's observation, not a guarantee for later map use. The final status table is updated. Not pushed. This edit is uncommitted until the manager approves a commit.
+
+#### Approval — 2026-12-23 (evidence commit)
+
+- **Reviewer**: manager
+- **Approved revision**: this evidence file with round 6, item 13
+- **Decision and source**: "Yes, commit the evidence file on feature/firebase-analytics. Don't push. The E:\tmp-perf-aar folder is already deleted. That's all for this task." (Hub conversation)
+- **Selected delivery action**: local commit only, no push. `E:\tmp-perf-aar` was deleted by the manager.
