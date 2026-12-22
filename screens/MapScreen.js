@@ -3710,13 +3710,15 @@ export default function MapScreen() {
         </MapboxGL.ShapeSource>
         ) : null}
 
-        {objectiveActive && mapLayers.has('objective-fill') ? (
+        {/* Hidden while an FTUE screen is up (Figma 1273:2 item 5): How to
+            Start marks only A / B / C; the first-claim target shows after. */}
+        {objectiveActive && !tutorialDeckActive && mapLayers.has('objective-fill') ? (
           <MapboxGL.ShapeSource id="first-claim-objective" shape={objectiveFeature} onPress={openObjectiveSheet}>
             <MapboxGL.FillLayer id="objective-fill" style={objectiveFillStyle} />
             <MapboxGL.LineLayer id="objective-line" style={objectiveLineStyle} />
           </MapboxGL.ShapeSource>
         ) : null}
-        {objectiveActive && selected == null && !flightActive && !spineFlightPending ? (
+        {objectiveActive && !tutorialDeckActive && selected == null && !flightActive && !spineFlightPending ? (
           <MapboxGL.MarkerView
             coordinate={[target.longitude, target.latitude]}
             anchor={{ x: 0.5, y: 0.5 }}

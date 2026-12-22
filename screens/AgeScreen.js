@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   },
   selectedBox: {
     minWidth: 60,
-    minHeight: 32,
+    height: 32,
     paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: colors.action,
@@ -145,6 +145,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  selectedValue: { fontFamily: fonts.mono, fontSize: 18, color: colors.white, paddingVertical: 0 },
+  // Centred both ways (Figma 1273:2 item 4): Android's TextInput keeps the
+  // font's extra top/bottom padding by default, and IBM Plex Mono's ascent
+  // and descent differ, so the digits sat low in the box.
+  selectedValue: {
+    fontFamily: fonts.mono,
+    fontSize: 18,
+    lineHeight: 22,
+    color: colors.white,
+    paddingVertical: 0,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
   next: { marginTop: 40 },
 });

@@ -547,6 +547,7 @@
       "readyBody": "Start when you are ready to move. You get {{minutes}} minutes to cover it, walk anywhere",
       "readyBodyNoWindow": "Start when you are ready to move. Walk anywhere",
       "readyStake": "{{gold}} Gold is used once you start",
+      "readyStakeFree": "Free claim, no Gold is used",
       "startWalk": "START WALK",
       "notYet": "NOT YET",
       "notEnoughGold": "Not enough gold"

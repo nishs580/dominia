@@ -7,6 +7,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors, fonts } from '../../lib/theme';
 import { hitSlopFor, warnMissingLabel } from './shared';
+import { noBreak } from '../../lib/noBreak';
 
 const TONES = {
   lime: colors.lime,
@@ -50,13 +51,16 @@ export default function LinkText({
         // out with "highQuality", which broke these tight italic runs inside
         // the measured width: the tail went to a hidden second line ("« BAC",
         // "FORGOT") and the two-line box lifted "SIGN UP »" above its prompt.
-        // Use one strategy for both, and keep links to one line.
+        // Use one strategy for both, and keep links to one line. Some phones
+        // still measured short and clipped after the first word ("SIGN",
+        // "FORGOT" — Figma 1273:2): the spaces are non-breaking (noBreak), so
+        // the line can't break and a short measure only trims the padding.
         textBreakStrategy="simple"
         numberOfLines={hasText ? 1 : undefined}
         ellipsizeMode="clip"
       >
         {hasText
-          ? `${chevron === 'left' ? '« ' : ''}${children}${chevron === 'right' ? ' »' : ''}`
+          ? noBreak(`${chevron === 'left' ? '« ' : ''}${children}${chevron === 'right' ? ' »' : ''}`)
           : children}
       </Text>
     </Pressable>

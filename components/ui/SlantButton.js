@@ -17,6 +17,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { colors, fonts } from '../../lib/theme';
 import { buttonState, parallelogramPoints } from '../../lib/slantGeometry';
 import { hitSlopFor, useLayoutSize, warnMissingLabel, SHAPE_LAYER } from './shared';
+import { noBreak } from '../../lib/noBreak';
 
 const SIZES = {
   lg: { minHeight: 56, fontSize: 19, letterSpacing: 0.95, chevron: 20, padX: 28, gap: 10 },
@@ -120,7 +121,8 @@ export default function SlantButton({
                   adjustsFontSizeToFit
                   minimumFontScale={0.7}
                 >
-                  {label}
+                  {/* Non-breaking spaces: never wrap and clip after the first word (lib/noBreak). */}
+                  {noBreak(label)}
                 </Text>
               ) : null}
               {busy ? (

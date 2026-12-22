@@ -464,6 +464,8 @@
     "recenter": "Центрировать карту",
     "recenterShort": "В центр",
     "figma": {
+      "readyStake": "{{gold}} золота списывается после старта",
+      "readyStakeFree": "Бесплатный захват, золото не списывается",
       "eyebrowClaim": "ЗАХВАТ · ИДЁТ",
       "eyebrowAttack": "АТАКА · ЗАЩИЩАЕТ {{name}}",
       "eyebrowAttackNoName": "АТАКА · ИДЁТ",
