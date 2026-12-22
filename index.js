@@ -1,3 +1,7 @@
+// Applies the player's stored Analytics/Performance consent. Collection is off
+// natively (firebase.json) until this switches it on for a stored 'granted'.
+import './lib/initAnalytics';
+
 import { getMessaging, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
 
 // No-op background message handler. The OS displays the notification (from the

@@ -9,6 +9,7 @@ import { getDefendPreview, postDefend } from '../lib/contestDefendApi';
 import { useFlag } from '../lib/flags';
 import { defenceGoldGate } from '../lib/defendPopup';
 import { GoldGlyph } from '../components/ResourceGlyphs';
+import { logEvent } from '../lib/analytics';
 
 const INK = '#000000';
 const INK_2 = '#0E0E10';
@@ -169,6 +170,7 @@ export default function DefenderAcceptScreen() {
       defenderStartingWalkM: 0,
     });
     if (result.ok) {
+      logEvent('defend_start', { spend_stone: effectiveSpendStone === true });
       navigatingRef.current = true;
       navigation.replace('ActiveClaim', {
         mode: 'contest',

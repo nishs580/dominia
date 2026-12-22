@@ -29,6 +29,7 @@ import CityIntroScreen from './CityIntroScreen';
 import PermissionsScreen from './PermissionsScreen';
 import { DailyRewardView } from './DailyRewardScreen';
 import { getDailyReward, claimDailyReward, isAlreadyClaimed } from '../lib/dailyRewardApi';
+import { logEvent, setAnalyticsUser } from '../lib/analytics';
 import { getFlag } from '../lib/flags';
 import { setHomePin } from '../lib/homePinApi';
 import { saveHomePin as saveHomePinToDevice } from '../lib/homePinCache';
@@ -209,6 +210,10 @@ export default function FigmaOnboardingScreen({ navigation, route }) {
               safeDispatch({ type: 'FINISH_FAILED' });
               return;
             }
+            // As in OnboardingScreen: a new player reaches the map without
+            // passing AuthGate, so tag Analytics here (opaque Clerk id only).
+            setAnalyticsUser(userId);
+            logEvent('onboarding_complete');
             logDebug(stableGetToken, 'onboarding_completed', { flow: 'figma' });
             await markFired(userId, TUTORIAL_PENDING_FLAG);
             safeDispatch({ type: 'FINISHED' });

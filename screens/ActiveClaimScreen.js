@@ -64,6 +64,7 @@ import {
 } from '../lib/claimState';
 import { activateClaim } from '../lib/claimApi';
 import { claimTone } from '../lib/territoryPalette';
+import { claimFailReason, logEvent } from '../lib/analytics';
 import {
   loadPlayerStride,
   stepsToMetres,
@@ -1044,6 +1045,11 @@ export default function ActiveClaimScreen() {
     if (!startsContestWalk({ mode, contestId, playerId, requiredWalkM, role })) return;
 
     const navigateToResult = (env) => {
+      // env is the server's resolution; the outcome is not computed here.
+      logEvent('contest_result', {
+        role: role === 'defender' ? 'defender' : 'attacker',
+        outcome: env.outcome,
+      });
       navigatingRef.current = true;
       flushPartialContestWindow();
       // contest_result_screen off: VICTORY/DEFEAT over the challenge map
@@ -1185,6 +1191,10 @@ export default function ActiveClaimScreen() {
     });
     if (unmountedRef.current || result.code === 'cancelled') return;
     if (result.ok) {
+      // Server-verified completion; a replayed completion is not counted twice.
+      if (result.data?.already_completed === false) {
+        logEvent('claim_complete', { free_claim: freeClaim === true });
+      }
       claimHaptic();
       endClaim();
       if (figma) {
@@ -1201,6 +1211,7 @@ export default function ActiveClaimScreen() {
       navigation.navigate(...securedClaimToMap({ envelope: result.data, geojson: territoryGeojson }));
       return;
     }
+    logEvent('claim_fail', { stage: 'complete', reason: claimFailReason(result.code) });
     setSecureState({
       phase: 'error',
       error: { code: result.code, context: result.context, status: result.status },

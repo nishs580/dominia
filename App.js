@@ -20,6 +20,7 @@ import ClaimSuccessScreen from './screens/ClaimSuccessScreen';
 import ContestResultScreen from './screens/ContestResultScreen';
 import DefenderAcceptScreen from './screens/DefenderAcceptScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
+import AnalyticsConsentScreen from './screens/AnalyticsConsentScreen';
 import SessionMismatchScreen from './screens/SessionMismatchScreen';
 import AllianceJoinedScreen from './screens/AllianceJoinedScreen';
 import CreateAllianceScreen from './screens/CreateAllianceScreen';
@@ -47,7 +48,8 @@ import FcmLifecycle from './components/FcmLifecycle';
 import FlagsLifecycle from './components/FlagsLifecycle';
 import StreakBreakLifecycle from './components/StreakBreakLifecycle';
 import OnboardingTutorialLifecycle from './components/OnboardingTutorialLifecycle';
-import { navigationRef, onNavigationReady } from './lib/navigation';
+import AnalyticsLifecycle from './components/AnalyticsLifecycle';
+import { navigationRef, onNavigationReady, onNavigationStateChange } from './lib/navigation';
 import { ensureFlagsInitialized, useFlag } from './lib/flags';
 import { tabsFor, rootRoutesFor } from './lib/navLayout';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -250,12 +252,17 @@ export default function App() {
       tokenCache={tokenCache}
     >
       <SafeAreaProvider>
+      <AnalyticsLifecycle />
       <ActivitySyncLifecycle />
       <FcmLifecycle />
       <FlagsLifecycle />
       <StreakBreakLifecycle />
       <OnboardingTutorialLifecycle />
-      <NavigationContainer ref={navigationRef} onReady={onNavigationReady}>
+      <NavigationContainer
+        ref={navigationRef}
+        onReady={onNavigationReady}
+        onStateChange={onNavigationStateChange}
+      >
         <Stack.Navigator initialRouteName="AuthGate" screenOptions={{ headerShown: false }}>
           <Stack.Screen name="AuthGate" component={AuthGate} />
           <Stack.Screen name="Welcome" component={WelcomeRoute} />
@@ -263,6 +270,7 @@ export default function App() {
           <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           <Stack.Screen name="Username" component={UsernameScreen} />
           <Stack.Screen name="Onboarding" component={OnboardingRoute} />
+          <Stack.Screen name="AnalyticsConsent" component={AnalyticsConsentScreen} />
           <Stack.Screen name="SessionMismatch" component={SessionMismatchScreen} />
           {/* Fade in: onboarding's city map zooms its preview to cover the
               screen first, so a slide would break the transition (Figma

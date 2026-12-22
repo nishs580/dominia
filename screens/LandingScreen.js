@@ -25,6 +25,7 @@ import { ensurePlayer } from '../lib/auth';
 import { mapAuthError } from '../lib/authErrors';
 import { enabledProviders } from '../lib/authProviders';
 import { logDebug } from '../lib/debug';
+import { logEvent } from '../lib/analytics';
 import { colors, fonts } from '../lib/theme';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -54,6 +55,7 @@ export default function LandingScreen({ navigation }) {
     setSsoLoading(provider);
     setError('');
     logDebug(getToken, 'onboarding_signup_started', { method: provider });
+    logEvent('onboarding_signup_started', { method: provider });
     try {
       const { createdSessionId, setActive } = await startSSOFlow({
         strategy: SSO_STRATEGY[provider],
@@ -62,6 +64,7 @@ export default function LandingScreen({ navigation }) {
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
         logDebug(getToken, 'onboarding_auth_completed', { method: provider });
+        logEvent('onboarding_auth_completed', { method: provider });
         const { needsUsername, player } = await ensurePlayer({ clerkGetToken: getToken });
         if (needsUsername) navigation.replace('Username', { playerId: player?.id });
         else navigation.replace('AuthGate');

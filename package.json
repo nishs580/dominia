@@ -17,9 +17,11 @@
     "@kingstinct/react-native-healthkit": "16.2.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "11.4.1",
-    "@react-native-firebase/app": "^23.0.0",
-    "@react-native-firebase/messaging": "^23.0.0",
-    "@react-native-firebase/remote-config": "^23.8.8",
+    "@react-native-firebase/analytics": "23.8.8",
+    "@react-native-firebase/app": "23.8.8",
+    "@react-native-firebase/messaging": "23.8.8",
+    "@react-native-firebase/perf": "23.8.8",
+    "@react-native-firebase/remote-config": "23.8.8",
     "@react-navigation/bottom-tabs": "^7.15.9",
     "@react-navigation/native": "^7.2.2",
     "@react-navigation/native-stack": "^7.14.11",
@@ -55,13 +57,47 @@
     "react-native-toast-message": "^2.3.3"
   },
   "jest": {
-    "testEnvironment": "node",
-    "testMatch": [
-      "**/__tests__/**/*.test.js"
-    ],
-    "testPathIgnorePatterns": [
-      "/node_modules/",
-      "/\\.claude/"
+    "projects": [
+      {
+        "displayName": "unit",
+        "testEnvironment": "node",
+        "testMatch": [
+          "**/__tests__/**/*.test.js"
+        ],
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "/\\.claude/",
+          "\\.ui\\.test\\.js$"
+        ]
+      },
+      {
+        "displayName": "ui",
+        "preset": "jest-expo/android",
+        "transform": {
+          "\\.[jt]sx?$": [
+            "babel-jest",
+            {
+              "caller": {
+                "name": "metro",
+                "bundler": "metro",
+                "platform": "android"
+              },
+              "configFile": false,
+              "babelrc": false,
+              "presets": [
+                "babel-preset-expo"
+              ]
+            }
+          ]
+        },
+        "testMatch": [
+          "**/__tests__/**/*.ui.test.js"
+        ],
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "/\\.claude/"
+        ]
+      }
     ]
   },
   "private": true,

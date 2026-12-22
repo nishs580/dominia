@@ -84,6 +84,7 @@ import { selectFirstClaimTarget } from '../lib/firstClaimTarget';
 import { centredFlightCamera, flightBounds } from '../lib/mapFlight';
 import { loadHomePin, peekHomePin, saveHomePin } from '../lib/homePinCache';
 import { getMe } from '../lib/meApi';
+import { claimFailReason, logEvent } from '../lib/analytics';
 import {
   connectChatRealtime,
   disconnectChatRealtime,
@@ -281,8 +282,10 @@ async function beginClaim({ territory, name, perimeter, getTokenRef, myPlayer, s
     territoryId: territory.id,
   });
   if (!result.ok) {
+    logEvent('claim_fail', { stage: 'start', reason: claimFailReason(result.code) });
     return { ok: false, error: { code: result.code, context: result.context, status: result.status } };
   }
+  logEvent('claim_start', { free_claim: result.data.free_claim === true });
   setMyPlayer((prev) => (prev ? { ...prev, gold: result.data.gold_balance_after } : prev));
   onClose?.();
   navigation.navigate('ActiveClaim', {
@@ -307,6 +310,7 @@ async function beginContest({ territory, name, getTokenRef, myPlayer, setMyPlaye
     territoryId: territory.id,
   });
   if (!result.ok) return { ok: false, code: result.code, context: result.context };
+  logEvent('contest_start');
   const env = result.data;
   // Gold-only economy: the start charged Gold; the balance after is echoed.
   if (typeof env?.gold_balance_after === 'number' && Number.isFinite(env.gold_balance_after)) {
@@ -3232,6 +3236,7 @@ export default function MapScreen() {
           const again = await getDefendPreview({ clerkGetToken, contestId });
           if (again.ok && again.data?.defender_player_id != null
             && String(again.data.defender_player_id) === String(myPlayer.id)) {
+            logEvent('defend_start', { spend_stone: false });
             navigation.navigate('ActiveClaim', defendStartParams(again.data, myPlayer.id));
             return;
           }
@@ -3239,6 +3244,7 @@ export default function MapScreen() {
         fallback();
         return;
       }
+      logEvent('defend_start', { spend_stone: false });
       const goldSpent = Number(res.data?.goldSpent);
       if (Number.isFinite(goldSpent) && goldSpent > 0) {
         setMyPlayer((prev) => (prev && Number.isFinite(Number(prev.gold))
