@@ -12,7 +12,7 @@ updatedAt: 2026-12-22
 
 - Request and intended outcome: add Firebase Analytics and Performance Monitoring to the Dominia Android app. Analytics collects nothing until the player consents (Release blocker 6). Release priority 2 of 10, target 8 January.
 - Deliverables and review surface: local branch `feature/firebase-analytics` (from `62ad662`) in the `dominia-main-crashlytics` worktree. There is no remote, so there is no PR.
-- Current status: work in progress.
+- Current status: code approved and committed (`dc361cd`); task 8 closed by the manager; Performance console check open.
 - Scratch root: `FRAIM-temp/aa8f3e91-83df-4c2e-a1d1-0e248c8e9a5f`
 
 ## Delegation ledger
@@ -25,16 +25,16 @@ updatedAt: 2026-12-22
 
 ## Work List
 
-- [ ] 1. Packages and perf plugin, single Firebase version, Perf Gradle plugin in prebuild output
-- [ ] 2. Analytics off until consent, persisted choice, Crashlytics unchanged
-- [ ] 3. `lib/analytics.js` wrapper, event list in docs/, unit tests
-- [ ] 4. Screen views from NavigationContainer, nested route, change-only, auto screen reporting off
-- [ ] 5. Clerk user id after AuthGate, cleared on sign-out
-- [ ] 6. Core events (onboarding, claim, contest, defend, push open, share). Daily reward: report only
-- [ ] 7. Performance: automatic traces only. Consent scope is a question for the manager
-- [ ] 8. npm test, local release build on the phone, DebugView and Performance evidence, EAS commands
-- [ ] Release blocker 3: RootErrorBoundary Jest test (fallback and button shown, recordRenderError called, button restores the children)
-- [ ] PROJECT_STATE.md and event doc updated. The work stays uncommitted until the manager approves (round 2, item 7).
+- [x] 1. Packages and perf plugin, single Firebase version, Perf Gradle plugin in prebuild output
+- [x] 2. Analytics off until consent, persisted choice, Crashlytics unchanged
+- [x] 3. `lib/analytics.js` wrapper, event list in docs/, unit tests
+- [x] 4. Screen views from NavigationContainer, nested route, change-only, auto screen reporting off
+- [x] 5. Clerk user id after AuthGate, cleared on sign-out
+- [x] 6. Core events (onboarding, claim, contest, defend, push open, share). Daily reward: does not exist in this copy; open with the manager's team
+- [x] 7. Performance: automatic traces only, behind the same consent switch (manager decision)
+- [x] 8. npm test, local release build on the phone, DebugView (verified by the manager), EAS commands. Performance console check is open with the manager
+- [x] Release blocker 3: RootErrorBoundary Jest test (fallback and button shown, recordRenderError called, button restores the children)
+- [x] PROJECT_STATE.md and event doc updated; code committed as `dc361cd` with approval. The task-8 evidence and screenshots are uncommitted, awaiting approval.
 
 ## Work Completed
 
@@ -227,3 +227,92 @@ Verdict: **correction needed**.
 - **Approved revision**: uncommitted working tree on `62ad662` after iteration 4 (884/884 tests)
 - **Decision and source**: "Approved. Commit everything on feature/firebase-analytics with the message "Add Firebase Analytics (consent-gated) and Performance Monitoring". Don't push." (Hub conversation)
 - **Selected delivery action**: local commit only, no push. Task 8 follows once the phone is connected.
+
+## Manager review: analytics-device-verify (task 8), first pass, 22 Dec
+
+- Build: local release, `gradlew assembleRelease --max-workers=2`, BUILD SUCCESSFUL in 1h 4m 47s. MANDY watched the build log to the end and saw the APK timestamp change to 21:45.
+- Install: `adb install -r` over the 21 Dec build, with matching signatures. App data was kept. MANDY saw the package's lastUpdateTime of 21:56:48.
+- Logcat (Swen): collection is off and consent denied at startup. The first upload is at 21:57:10, after Allow. Screen views AnalyticsConsent → AuthGate → Map, then Activity, Alliance and Profile, uploaded with HTTP 204. The user id is set after AuthGate. Switching off at 22:00:15 denied consent, disabled collection and reset data, and later tab changes logged nothing.
+- The Allow tap at 21:57:09 was not Swen's. Someone was probably using the phone. To be confirmed with the manager.
+- Screenshots: `firebase-analytics-device/profile-privacy-on.png` and `-off.png`. MANDY checked the ON screenshot: no personal data.
+- Not verified: a consent screen screenshot (needs app data cleared or a fresh install), Performance on the phone (no logcat output without a manifest flag), and DebugView/Performance in the console (needs a Google sign-in in the shared browser).
+- EAS commands were written and not run.
+- Status: **blocked on the manager** for the console sign-in, plus the other decisions.
+
+#### Item 11 — Who tapped Allow at 21:57
+
+- **Reviewer**: manager
+- **Received at**: 2026-12-22
+- **Where**: conversation
+- **Feedback**: "That was me using the phone around 21:57. I [tapped Allow / opened tabs]"
+- **Resolution**: the Allow tap at 21:57:09 and the tab changes that followed were the manager's, so it was a real player tap on the real consent screen. The bracketed part came through as a template. It is recorded verbatim and read as both actions. Task 8 is still blocked on the Firebase console sign-in and the consent-screenshot decision.
+
+#### Item 12 — DebugView verified by the manager; task 8 closed
+
+- **Reviewer**: manager
+- **Received at**: 2026-12-22
+- **Where**: conversation
+- **Feedback**: "I checked Firebase myself. DebugView shows live screen_view events from the Nothing A015 and the user id from 21:57:10, with 0 errors. Debug mode on the phone is now off. Please finish the evidence file with this and close task 8. I'll check Performance tomorrow. No pushes."
+- **Resolution**: task 8 is closed. DebugView is verified by the manager (screen_view events and the user id from 21:57:10, 0 errors). That matches the logcat record of the first upload at 21:57:10 after the manager tapped Allow. MANDY confirmed that `debug.firebase.analytics.app` reads `.none.` on the phone.
+
+## Final status
+
+| Item | Status |
+|---|---|
+| Tasks 1-7 and the RootErrorBoundary test | Done, committed `dc361cd`, 884/884 tests, exit 0 |
+| Task 8: release build, install, logcat consent proof | Done (Swen, reviewed by MANDY) |
+| Task 8: DebugView | Verified by the manager, 22 Dec |
+| Task 8: Performance app-start and network traces, Mapbox tile URL check | **Open**: the manager checks the console on 23 Dec |
+| Consent screen screenshot | Not taken: it needs app data cleared, and the manager closed task 8 without it |
+| EAS preview build | Blocked: vaish2905 has no project access. Commands are in the child evidence file and the conversation |
+| Daily reward event | Open: no such feature in this copy |
+| Russian translation, privacy policy URL, Play Console Data safety | Open with the manager's team |
+| Push | Not done, per instruction |
+
+## Delegation synthesis (DRAFT - Requires Human Approval)
+
+**Summary.** Goal: consent-gated Firebase Analytics and Performance Monitoring for the Dominia Android app, plus the RootErrorBoundary test. Built: one SDK wrapper (`lib/analytics.js`), a consent screen at first app open, a Profile > Privacy switch covering Analytics and Performance together, 13 allow-listed events with short-code parameters, nested screen views, and the Clerk user id after AuthGate. Committed as `dc361cd` (884/884 tests). Confidence: **medium**. The implementation needed four iterations: one fixed a brief violation, one closed a gap, and two followed manager decisions.
+
+**Artifact check.** Every child deliverable listed below exists and is non-empty (checked 22 Dec). Nothing is missing.
+
+| Task | Persona and job | Results | Verdict | Iterations | What was corrected |
+|---|---|---|---|---|---|
+| analytics-impl | swen, feature-implementation | `docs/evidence/firebase-analytics-feature-implementation-388c0812-2d37-40b7-a96c-4e818f13369a-evidence.md`; commit `dc361cd` (no PR, no remote) | Accepted | 4 | It1: user-facing text written without asking; missing sign-in funnel, onboarding steps and claim_fail; user id set too early; parameter values unbounded. It2: rebuilt with the manager's exact wording. It3: user id for new players at the end of onboarding. It4: consent moved to first app open (manager decision) |
+| error-boundary-test | swen, feature-implementation | `components/__tests__/RootErrorBoundary.ui.test.js`; same evidence file | Accepted | 1 | None |
+| analytics-device-verify | swen, feature-implementation | same evidence file, "Task 8" section; `docs/evidence/firebase-analytics-device/` | Closed by the manager | 1 | Performance console check left to the manager (23 Dec); console sign-in was unavailable to the agent |
+
+**Risk areas for review.**
+- The sign-in flow changed: AuthGate now runs first (consent check) and is also used after email sign-in and password reset. This is covered by tests and accepted by the manager. On the phone it was seen only for a signed-in player.
+- Performance switch-off timing comes from reading the SDK code, not from a phone observation. The Performance console is not yet checked.
+- No game events (claim, contest, defend, share, push) were seen on the phone. Only screen views and the user id were.
+- Iteration 1 broke an explicit brief rule. Check that every user-facing string matches the approved text (a test compares en.json with it).
+
+**Human approval checklist** (no action taken):
+1. Commit the task-8 evidence, the screenshots and this synthesis on `feature/firebase-analytics` (no push).
+2. Check Performance app-start and network traces, and whether Mapbox tile URLs appear (manager, 23 Dec).
+3. Push, merge and the EAS preview build: not authorised, and EAS is blocked on account access.
+4. Team inputs: Russian text, privacy policy URL, daily reward, Play Console Data safety.
+
+**Catalog use.** Only existing catalog jobs were used (feature-implementation). No job gap was found. Coaching moment captured: `fraim/personalized-employee/learnings/raw/agrawalvaishnavi2905@gmail.com-aa8f3e91-83df-4c2e-a1d1-0e248c8e9a5f-verify-child-actually-relaunched.md`.
+
+## Submission checks (22 Dec)
+
+**Evidence quality review**
+- Verified by MANDY: `npm test` 884/884 in 32 suites, exit 0, on the tree committed as `dc361cd`; the sole SDK importer; en.json against the approved text; the release APK timestamp and install time on the phone; `debug.firebase.analytics.app` = `.none.`.
+- Verified by the manager: DebugView screen_view events and the user id from 21:57:10, 0 errors.
+- From the child's report and not re-observed by MANDY: logcat contents (the raw log was deleted with scratch), the Performance switch-off timing (from reading SDK code), and the mutation-test results.
+- Not met: Performance traces in the console (the manager checks 23 Dec), the consent-screen screenshot, game events on the phone, and the EAS build (blocked on account access).
+- Recommendation: ready for review. Code tasks are complete. Task 8 was closed by the manager with the Performance check outstanding.
+
+**Scratch cleanup**: `cleanup-scratch.js --locator FRAIM-temp/aa8f3e91-83df-4c2e-a1d1-0e248c8e9a5f` returned `removed`. `E:\tmp-perf-aar`, outside the scratch root, could not be deleted by the agent (path protected), and the manager was asked to remove it.
+
+**Review surface**: the local branch `feature/firebase-analytics` (no remote, no PR). The deliverables are the committed source and `docs/analytics-events.md`. No Word copy was made, because the review is of code on a branch and no document-format preference is set.
+
+**Uncommitted at submission**: this evidence file, the child evidence file's Task 8 section, and `docs/evidence/firebase-analytics-device/`. The commit waits for the manager's approval.
+
+#### Approval — 2026-12-22 (final review)
+
+- **Reviewer**: manager
+- **Approved revision**: `dc361cd`, plus the uncommitted task-8 evidence, screenshots and synthesis presented at submission
+- **Decision and source**: "Approved." with selected review action {"label":"Approve"} (Hub conversation). This answers the offer "Reply 'approve' and I'll commit them on the branch, with no push."
+- **Selected delivery action**: plain approval (deliveryActionId null). The evidence is committed locally as offered. No push, merge or EAS build.
