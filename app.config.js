@@ -73,6 +73,8 @@ module.exports = {
           background: false,
         },
       ],
+      // Android notification channels per push category (ids shared with the backend).
+      './plugins/withNotificationChannels',
       '@react-native-firebase/app',
       [
         '@rnmapbox/maps',
