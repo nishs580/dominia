@@ -2035,5 +2035,23 @@
     "challengeDistance": "Задание: {{distance}} м",
     "time": "Время: {{minutes}} мин",
     "percentCompleted": "Выполнено {{percent}}%"
+  },
+  "analyticsConsent": {
+    "_needsTranslation": true,
+    "label": "Your choice",
+    "title": "Help us improve Dominia",
+    "body1": "With your permission, Dominia records how the app is used, for example which screens you open and when a claim starts or finishes, and how fast the app loads. This helps us fix problems and improve the game.",
+    "body2": "We never record your walking route or exact location for this, and we never use it for ads.",
+    "body3": "You can change this at any time in Profile > Privacy.",
+    "privacyLink": "Read our privacy policy",
+    "allow": "Allow",
+    "decline": "Don't allow"
+  },
+  "privacySettings": {
+    "_needsTranslation": true,
+    "heading": "Privacy",
+    "usageData": "Usage and performance data",
+    "usageDataDescription": "Share how you use the app and how fast it runs, so we can improve Dominia. Off by default.",
+    "privacyLink": "Privacy policy"
   }
 }

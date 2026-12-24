@@ -57,6 +57,14 @@ module.exports = {
         'android.permission.FOREGROUND_SERVICE',
         'android.permission.FOREGROUND_SERVICE_LOCATION',
       ],
+      // Added by the Firebase Analytics SDK (play-services-measurement). Dominia
+      // shows no ads and firebase.json turns advertising-ID collection off, so
+      // the permissions are removed from the merged manifest.
+      blockedPermissions: [
+        'com.google.android.gms.permission.AD_ID',
+        'android.permission.ACCESS_ADSERVICES_AD_ID',
+        'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      ],
     },
     web: {
       favicon: './assets/favicon.png',
@@ -74,6 +82,11 @@ module.exports = {
         },
       ],
       '@react-native-firebase/app',
+      // Applies the Performance Monitoring Gradle plugin on Android, which
+      // instruments network calls for the automatic traces. Collection itself
+      // stays off until the player consents (firebase.json + lib/analytics.js).
+      // Analytics needs no config plugin.
+      '@react-native-firebase/perf',
       [
         '@rnmapbox/maps',
         {

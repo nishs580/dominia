@@ -28,6 +28,7 @@ import Toast from 'react-native-toast-message';
 import Accordion from '../components/Accordion';
 import { HistoryRow } from '../components/ActivityLogEvent';
 import AllianceEmblem from '../components/AllianceEmblem';
+import PrivacySettingsSection from '../components/PrivacySettingsSection';
 import SlantAvatar from '../components/SlantAvatar';
 import { BackHeader } from '../components/ui';
 import {
@@ -615,6 +616,11 @@ export default function ProfileAccordionScreen() {
               />
             </>
           ) : null}
+        </Accordion>
+
+        {/* The consent screen promises Profile > Privacy in either layout. */}
+        <Accordion title={t('privacySettings.heading')} icon={<GearGlyph />}>
+          <PrivacySettingsSection />
         </Accordion>
 
         <Accordion

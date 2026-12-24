@@ -9,6 +9,7 @@ import {
   completeErrorShowsRetry,
   claimCompleteErrorMessage,
 } from '../lib/claimCompletion';
+import { claimFailReason, logEvent } from '../lib/analytics';
 import * as claimWalkSamples from '../lib/claimWalkSamples';
 import { fetchFirstClaimObjective } from '../lib/firstClaimApi';
 import { markFired } from '../lib/walkthroughFlags';
@@ -133,6 +134,8 @@ export default function ClaimSuccessScreen() {
       if (result.ok) {
         setEnvelope(result.data);
         if (result.data?.already_completed === false) {
+          // Server-verified completion; a replayed completion is not counted twice.
+          logEvent('claim_complete', { free_claim: freeClaim === true });
           if (result.data?.leveled_up === true && result.data?.level_after) {
             setMilestones((q) => [...q, levelUpMilestone(t, result.data.level_after)]);
           }
@@ -154,6 +157,7 @@ export default function ClaimSuccessScreen() {
           }
         }
       } else {
+        logEvent('claim_fail', { stage: 'complete', reason: claimFailReason(result.code) });
         setCompleteError({ code: result.code, context: result.context, status: result.status });
       }
     })();
@@ -171,8 +175,12 @@ export default function ClaimSuccessScreen() {
         maxVerifyRetries: 0,
       });
       if (result.ok) {
+        if (result.data?.already_completed === false) {
+          logEvent('claim_complete', { free_claim: freeClaim === true });
+        }
         setEnvelope(result.data);
       } else {
+        logEvent('claim_fail', { stage: 'complete', reason: claimFailReason(result.code) });
         setCompleteError({ code: result.code, context: result.context, status: result.status });
       }
     } finally {

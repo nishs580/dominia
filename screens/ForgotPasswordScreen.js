@@ -109,9 +109,9 @@ export default function ForgotPasswordScreen({ navigation, route }) {
       }
       await setActive({ session: result.createdSessionId });
       const { needsUsername } = await ensurePlayer({ clerkGetToken: getToken, email: email.trim() });
-      // Figma mode goes through AuthGate, as SignIn does, so a returning
-      // player gets the Daily Rewards check.
-      navigation.replace(needsUsername ? 'Username' : figma ? 'AuthGate' : 'MainTabs');
+      // AuthGate checks onboarding, tags Analytics, and opens onboarding or
+      // the map.
+      navigation.replace(needsUsername ? 'Username' : 'AuthGate');
     } catch (err) {
       fail(err, 'forgotPassword.resetFailed', 'Reset failed. Check the code and try again.');
     } finally {

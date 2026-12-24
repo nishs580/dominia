@@ -10,6 +10,7 @@ import { Pedometer } from 'expo-sensors';
 import { setHomePin as saveHomePin } from '../lib/homePinApi';
 import { saveHomePin as saveHomePinToDevice } from '../lib/homePinCache';
 import { patchMe } from '../lib/meApi';
+import { logEvent, setAnalyticsUser } from '../lib/analytics';
 import { supabase } from '../lib/supabase';
 import { colors, duration } from '../lib/theme';
 
@@ -144,6 +145,9 @@ function NumberedRow({ num, title, subtitle, last = false }) {
     </View>
   );
 }
+
+// Analytics code for each step index, sent as onboarding_step when it shows.
+const ONBOARDING_STEP_CODES = ['intro', 'how_it_works', 'permissions', 'home_pin', 'ready'];
 
 export default function OnboardingScreen({ route }) {
   const navigation = useNavigation();
@@ -568,6 +572,10 @@ export default function OnboardingScreen({ route }) {
     );
   }, [step, homePin, homeCity, userCoord, introOpacity, username, resolvedPlayerId, resolveError, locationDenied, i18n.language, t]);
 
+  useEffect(() => {
+    logEvent('onboarding_step', { step: ONBOARDING_STEP_CODES[step] });
+  }, [step]);
+
   const onNext = async () => {
     if (step === 2) {
       if (requesting) return;
@@ -623,6 +631,11 @@ export default function OnboardingScreen({ route }) {
       try {
         const res = await patchMe({ clerkGetToken: getToken, fields: { has_onboarded: true } });
         if (!res.ok) throw new Error('update_failed');
+        // The player row exists and onboarding is saved: the state AuthGate
+        // checks. A new player reaches the map without passing AuthGate in
+        // this session, so tag Analytics here (opaque Clerk id only).
+        setAnalyticsUser(clerkUserId);
+        logEvent('onboarding_complete');
         navigation.replace('MainTabs');
       } catch (err) {
         console.error('Onboarding finish failed:', err);

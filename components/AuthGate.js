@@ -8,6 +8,7 @@ import { usesFigmaOnboarding, shouldShowReturningReward } from '../lib/onboardin
 import { getDailyReward } from '../lib/dailyRewardApi';
 import { navigationRef } from '../lib/navigation';
 import SplashScreen from '../screens/SplashScreen';
+import { setAnalyticsUser, shouldAskAnalyticsConsent } from '../lib/analytics';
 
 // Onboarding check is a trivial indexed lookup, so a slow response means the
 // network path (e.g. a Cloudflare 522 to the Supabase origin) is stalling, not
@@ -67,13 +68,30 @@ export default function AuthGate({ navigation }) {
   const legacyTabs = useFlag('legacy_tabs');
   const figma = usesFigmaOnboarding(() => legacyTabs);
 
-  const showSpinner = !isLoaded || (isSignedIn && (!userId || checkingOnboarding));
+  // Analytics consent comes first, on app open, before any sign-in routing:
+  // with no stored choice the consent screen opens and returns here after.
+  const [consentChecked, setConsentChecked] = useState(false);
+
+  const showSpinner = !consentChecked || !isLoaded || (isSignedIn && (!userId || checkingOnboarding));
 
   useEffect(() => {
+    let cancelled = false;
+    shouldAskAnalyticsConsent().then((ask) => {
+      if (cancelled) return;
+      if (ask) navigation.replace('AnalyticsConsent');
+      else setConsentChecked(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [navigation]);
+
+  useEffect(() => {
+    if (!consentChecked) return;
     if (isLoaded && !isSignedIn) {
       navigation.replace('Welcome');
     }
-  }, [isLoaded, isSignedIn]);
+  }, [consentChecked, isLoaded, isSignedIn]);
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
@@ -91,7 +109,7 @@ export default function AuthGate({ navigation }) {
   }, [isLoaded, isSignedIn, getToken]);
 
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!consentChecked || !isLoaded) return;
 
     if (!isSignedIn) {
       setCheckingOnboarding(false);
@@ -143,6 +161,9 @@ export default function AuthGate({ navigation }) {
             navigation.replace('SessionMismatch');
             return;
           }
+          // The checks have passed: tag Analytics with the opaque Clerk id
+          // (sent only with consent). Never email, username or location.
+          setAnalyticsUser(userId);
           if (data.has_onboarded === true) {
             navigation.replace('MainTabs');
             if (usesFigmaOnboarding(getFlag)) {
@@ -175,7 +196,7 @@ export default function AuthGate({ navigation }) {
     return () => {
       cancelled = true;
     };
-  }, [isLoaded, isSignedIn, userId, navigation, retryNonce]);
+  }, [consentChecked, isLoaded, isSignedIn, userId, navigation, retryNonce]);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>

@@ -10,6 +10,7 @@ import * as AuthSession from 'expo-auth-session';
 import { ensurePlayer } from '../lib/auth';
 import { emptyAuthErrors, mapAuthError } from '../lib/authErrors';
 import { logDebug } from '../lib/debug';
+import { logEvent } from '../lib/analytics';
 import { PASSWORD_MIN, PASSWORD_MAX } from '../lib/passwordPolicy';
 import { useFlag } from '../lib/flags';
 import { usesFigmaOnboarding } from '../lib/onboardingFlow';
@@ -111,6 +112,7 @@ export default function SignInScreen({ navigation, route }) {
     setOauthLoading(true);
     clearErrors();
     logDebug(getToken, 'onboarding_signup_started', { method: 'google' });
+    logEvent('onboarding_signup_started', { method: 'google' });
     try {
       // Clerk handles both sign-in and sign-up through one OAuth flow: a new
       // Google account creates the Clerk user, an existing one signs in.
@@ -121,6 +123,7 @@ export default function SignInScreen({ navigation, route }) {
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
         logDebug(getToken, 'onboarding_auth_completed', { method: 'google' });
+        logEvent('onboarding_auth_completed', { method: 'google' });
         await routeAfterAuth();
       }
       // No session and no throw means the user dismissed the browser — stay put,
@@ -144,9 +147,9 @@ export default function SignInScreen({ navigation, route }) {
       }
       await setActiveSignIn({ session: result.createdSessionId });
       const { needsUsername } = await ensurePlayer({ clerkGetToken: getToken, email });
-      // Figma mode goes through AuthGate so a returning player gets the
-      // Daily Rewards check (and an unfinished one resumes onboarding).
-      navigation.replace(needsUsername ? 'Username' : figma ? 'AuthGate' : 'MainTabs');
+      // AuthGate checks onboarding, tags Analytics, and opens onboarding or
+      // the map.
+      navigation.replace(needsUsername ? 'Username' : 'AuthGate');
     } catch (err) {
       fail(err, 'signIn.signInFailed', 'Sign in failed. Check your email and password.');
     } finally {
@@ -163,12 +166,14 @@ export default function SignInScreen({ navigation, route }) {
     setLoading(true);
     clearErrors();
     logDebug(getToken, 'onboarding_signup_started', { method: 'email' });
+    logEvent('onboarding_signup_started', { method: 'email' });
     try {
       const result = await signUp.create({ emailAddress: email.trim(), password });
       if (result.status === 'complete') {
         // Email verification is disabled on this Clerk instance — straight in.
         await setActiveSignUp({ session: result.createdSessionId });
         logDebug(getToken, 'onboarding_auth_completed', { method: 'email' });
+        logEvent('onboarding_auth_completed', { method: 'email' });
         const { needsUsername, player } = await ensurePlayer({ clerkGetToken: getToken, email });
         navigation.replace(needsUsername ? 'Username' : 'Onboarding', { playerId: player?.id });
         return;
@@ -176,6 +181,7 @@ export default function SignInScreen({ navigation, route }) {
       // Verification required: send the code and switch to the code-entry view.
       await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
       logDebug(getToken, 'onboarding_email_verification_sent', {});
+      logEvent('onboarding_email_verification_sent', { method: 'email' });
       setPendingVerification(true);
     } catch (err) {
       fail(err, 'signIn.signUpFailed', 'Sign up failed. Try a different email.');
@@ -200,6 +206,7 @@ export default function SignInScreen({ navigation, route }) {
       }
       await setActiveSignUp({ session: result.createdSessionId });
       logDebug(getToken, 'onboarding_auth_completed', { method: 'email' });
+      logEvent('onboarding_auth_completed', { method: 'email' });
       await routeAfterAuth();
     } catch (err) {
       fail(err, 'signIn.codeFailed', 'That code didn’t work. Check your email and try again.');

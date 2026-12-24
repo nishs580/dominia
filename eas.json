@@ -14,6 +14,12 @@
       "distribution": "internal",
       "environment": "preview"
     },
+    "analytics-test": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_ANALYTICS_TEST_CONSENT": "1"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production"

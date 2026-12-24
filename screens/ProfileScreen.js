@@ -14,6 +14,8 @@ import { supabase } from '../lib/supabase';
 import { avatarThumb } from '../lib/avatar';
 import { logDebug } from '../lib/debug';
 import { useFirstTapTips, rectFromRef } from '../components/FirstTapTips';
+import PrivacySettingsSection from '../components/PrivacySettingsSection';
+import { SettingsToggleRow } from '../components/SettingsRows';
 import {
   calcLevel,
   calcLevelProgress,
@@ -224,22 +226,7 @@ export function AllianceChatPushToggleRow({ playerRow, clerkGetToken }) {
     setPending(false);
   };
 
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [
-      styles.settingsRow,
-      pressed && { opacity: 0.7 },
-    ]}>
-      <Text style={styles.settingsLabel}>{t('profile.allianceChatPush')}</Text>
-      <Text
-        style={[
-          styles.settingsLabel,
-          { color: enabled ? '#FDFDFD' : 'rgba(253,253,253,0.30)' },
-        ]}
-      >
-        {enabled ? t('profile.on') : t('profile.off')}
-      </Text>
-    </Pressable>
-  );
+  return <SettingsToggleRow label={t('profile.allianceChatPush')} enabled={enabled} onPress={onPress} />;
 }
 
 // Play Store account-deletion requirement: an in-app path that permanently
@@ -1198,6 +1185,11 @@ export default function ProfileScreen() {
               </Pressable>
             </View>
           ) : null}
+
+          <View style={styles.section}>
+            <SectionRule label={t('privacySettings.heading')} />
+            <PrivacySettingsSection />
+          </View>
 
           <View style={styles.section}>
             <SectionRule label={t('profile.settings')} />

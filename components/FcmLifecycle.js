@@ -16,6 +16,7 @@ import { showBanner, hideBanner } from '../lib/notifications/bannerController';
 import { isChatRoomVisible } from '../lib/notifications/chatPresence';
 import { contestHaptic } from '../lib/haptics';
 import { navigateTo, navigateToAfterAuthGate } from '../lib/navigation';
+import { initAnalytics, logEvent } from '../lib/analytics';
 import { patchMe } from '../lib/meApi';
 import i18n from '../i18n';
 
@@ -178,6 +179,7 @@ export default function FcmLifecycle() {
     const unsubscribe = onBackgroundTap((remoteMessage) => {
       const kind = remoteMessage?.data?.kind;
       const route = routeForPush(kind, remoteMessage?.data);
+      logEvent('push_open', { kind, launch: 'background' });
       // A banner raised before the app was backgrounded would otherwise still
       // be standing over the screen we're navigating to.
       hideBanner();
@@ -193,6 +195,9 @@ export default function FcmLifecycle() {
       if (cancelled || !remoteMessage) return;
       const kind = remoteMessage?.data?.kind;
       const route = routeForPush(kind, remoteMessage?.data);
+      // A cold start can get here before the stored consent has been read, and
+      // events logged before that are dropped, so wait for it.
+      initAnalytics().then(() => logEvent('push_open', { kind, launch: 'cold' }));
       navigateToAfterAuthGate(route.target, route.params); // navigateToAfterAuthGate defers until current route is MainTabs (race-safe vs AuthGate.replace)
     });
     return () => { cancelled = true; };

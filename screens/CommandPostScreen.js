@@ -15,6 +15,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import { useTranslation } from 'react-i18next';
 import { colors, fonts, fontSize, spacing } from '../lib/theme';
 import { getCommandPost, getWeekInReview } from '../lib/commandPostApi';
+import { logEvent } from '../lib/analytics';
 import { getWeeklyTask, getWeeklyTaskMenu, pickWeeklyTask } from '../lib/weeklyTaskApi';
 import { formatTaskValue, rewardLine } from '../lib/weeklyTaskFormat';
 
@@ -285,7 +286,10 @@ function WeekInReview({ card, allianceName, shortName, t }) {
       streak: card.longest_active_streak,
     });
     try {
-      await Share.share({ message: msg });
+      const res = await Share.share({ message: msg });
+      // Android reports sharedAction as soon as the share sheet opens, so this
+      // counts share attempts there; iOS also reports a dismissal.
+      if (res?.action === Share.sharedAction) logEvent('share', { content_type: 'week_in_review' });
     } catch (_) { /* user dismissed */ }
   }, [card, allianceName, t]);
 
