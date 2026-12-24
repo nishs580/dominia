@@ -385,6 +385,13 @@
     "body2": "Sign out to recover, or retry if you just signed up.",
     "signOut": "Sign out"
   },
+  "errorBoundary": {
+    "label": "Unexpected error",
+    "title": "Something\nbroke",
+    "body1": "Dominia hit an error it could not recover from on this screen.",
+    "body2": "Restart to reload your map and progress from the server.",
+    "restart": "Restart"
+  },
   "authGate": {
     "connectionError": "Connection error",
     "couldNotCheckSession": "Could not check your session. Please retry."
