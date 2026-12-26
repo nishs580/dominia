@@ -16,6 +16,9 @@ import { maybeExplainResources } from '../lib/resourceIntro';
 import { claimHaptic } from '../lib/haptics';
 import { levelUpMilestone } from '../lib/milestones';
 import { territorySvgPath } from '../lib/territoryShape';
+import { isClaimWin } from '../lib/storeReview';
+import { useWinReview } from '../lib/useWinReview';
+import { shareTerritory } from '../lib/shareTerritory';
 import CountUpText from '../components/CountUpText';
 import MilestoneTakeover from '../components/MilestoneTakeover';
 import TerritorySilhouette from '../components/TerritorySilhouette';
@@ -78,6 +81,12 @@ export default function ClaimSuccessScreen() {
   // claim-red silhouette, "is yours") waits for the server to actually award
   // the territory, so a win can never be felt and then revoked.
   const phase = completeError ? 'error' : envelope ? 'confirmed' : 'securing';
+
+  // Android back returns to the finished claim screen, not to the map.
+  const winReview = useWinReview(
+    phase === 'confirmed' && isClaimWin(envelope),
+    ['MainTabs', 'ActiveClaim'],
+  );
 
   // Territory claim success: single firm haptic (brand: three moments only) —
   // fired only once the claim is confirmed server-side.
@@ -218,10 +227,12 @@ export default function ClaimSuccessScreen() {
     // Whatever way the player leaves, the walk is over — release the producer.
     claimWalkSamples.stop();
     if (!completeError && envelope?.already_completed === false && territoryGeojson) {
-      navigation.navigate('MainTabs', {
+      const toMap = ['MainTabs', {
         screen: 'Map',
         params: { celebration: { geojson: territoryGeojson, mode: 'captured' } },
-      });
+      }];
+      winReview.exitingTo(toMap);
+      navigation.navigate(...toMap);
     } else {
       navigation.navigate('MainTabs');
     }
@@ -479,6 +490,16 @@ export default function ClaimSuccessScreen() {
       </View>
       )}
 
+      {phase === 'confirmed' ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => shareTerritory({ t, territoryName })}
+          style={({ pressed }) => [styles.shareBtn, pressed && { opacity: 0.7 }]}
+        >
+          <Text style={styles.ctaText}>{t('shareTerritory.button')}</Text>
+        </Pressable>
+      ) : null}
+
       {phase === 'securing' ? null : isFirstClaim && !completeError ? (
         // Expansion nudge (spec step 9): claims 2 and 3 stay optional.
         <View style={styles.nudgeCard}>
@@ -695,6 +716,20 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+
+  // Secondary to the return-to-map CTA below it.
+  shareBtn: {
+    backgroundColor: INK2,
+    borderWidth: 1,
+    borderColor: HAIRLINE_STRONG,
+    borderRadius: 0,
+    paddingVertical: 14,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 24,
+    marginBottom: 12,
   },
 
   firstClaimKicker: {

@@ -531,6 +531,10 @@
     "errAlreadyClaimedRefunded": "Другой игрок заявил эту территорию, пока вы шли. {{gold}} золота возвращено.",
     "securingProgress": "Подтверждено {{walked}} м из {{required}} м"
   },
+  "shareTerritory": {
+    "button": "Поделиться территорией",
+    "message": "{{territory}} — моя территория в Dominia, и взята она пешком. Захватите свою: {{link}}"
+  },
   "contestResult": {
     "youLabel": "ВЫ",
     "youName": "Вы",

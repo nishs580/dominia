@@ -8,8 +8,8 @@
 // Dominia-Temp mode (plan 2026-11-28 U7) passes `moment` instead: VICTORY in
 // lime or DEFEAT in red over the dimmed challenge screen, the glowing or
 // cracked territory tile, a headline and the owner line with the names in
-// bold. Tapping anywhere continues. Content comes from lib/challengeResult.js
-// challengeResultModel().
+// bold. Tapping anywhere continues, except on the optional SHARE button below
+// it. Content comes from lib/challengeResult.js challengeResultModel().
 
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { colors, fonts } from '../lib/theme';
 import { emphasisSegments } from '../lib/challengeResult';
 import ChallengeTerritoryTile from './ChallengeTerritoryTile';
+import { SlantButton } from './ui';
 
 const INK2 = colors.ink2;
 const BONE = colors.bone;
@@ -40,18 +41,20 @@ const MOMENT_COLORS = Object.freeze({
  * @param {object}   [props.result]   challengeResult() output (legacy overlay).
  * @param {object}   [props.moment]   challengeResultModel() output (Figma mode).
  * @param {Function} props.onContinue
+ * @param {Function} [props.onShare]  shows SHARE on a won claim (Figma mode only). Left out by
+ *                                    contests and by the practice claim.
  * @param {number}   [props.topInset]
  * @param {number}   [props.bottomInset]
  * @param {object}   [props.geojson]  the parcel: its real outline replaces the square.
  */
-export default function ChallengeResultOverlay({ result, moment, onContinue, topInset = 0, bottomInset = 0, geojson = null }) {
+export default function ChallengeResultOverlay({ result, moment, onContinue, onShare, topInset = 0, bottomInset = 0, geojson = null }) {
   if (moment) {
-    return <ChallengeMoment moment={moment} onContinue={onContinue} topInset={topInset} bottomInset={bottomInset} geojson={geojson} />;
+    return <ChallengeMoment moment={moment} onContinue={onContinue} onShare={onShare} topInset={topInset} bottomInset={bottomInset} geojson={geojson} />;
   }
   return <VictoryDefeatOverlay result={result} onContinue={onContinue} bottomInset={bottomInset} />;
 }
 
-function ChallengeMoment({ moment, onContinue, topInset, bottomInset, geojson }) {
+function ChallengeMoment({ moment, onContinue, onShare, topInset, bottomInset, geojson }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const fade = useRef(new Animated.Value(0)).current;
@@ -63,6 +66,7 @@ function ChallengeMoment({ moment, onContinue, topInset, bottomInset, geojson })
   const accent = MOMENT_COLORS[moment.color] ?? BONE;
   const segments = emphasisSegments(body, moment.emphasis);
   const tileSize = Math.min(220, Math.round(width * 0.52));
+  const showShare = !!onShare && moment.state === 'claim_won';
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility?.(`${word}. ${title}. ${body}`);
@@ -78,6 +82,8 @@ function ChallengeMoment({ moment, onContinue, topInset, bottomInset, geojson })
   }, [fade]);
 
   // The whole dimmed screen is the CONTINUE target (the board has no button).
+  // SHARE sits below that target, not inside it, so tapping it never continues
+  // and screen readers reach it as its own button.
   return (
     <Animated.View style={[styles.momentScrim, { opacity: fade }]} accessibilityViewIsModal>
       <Pressable
@@ -85,7 +91,7 @@ function ChallengeMoment({ moment, onContinue, topInset, bottomInset, geojson })
         accessibilityRole="button"
         accessibilityLabel={`${word}. ${title}. ${body}`}
         accessibilityHint={continueLabel}
-        style={[styles.momentPress, { paddingTop: topInset + 24, paddingBottom: bottomInset + 24 }]}
+        style={[styles.momentPress, { paddingTop: topInset + 24, paddingBottom: showShare ? 16 : bottomInset + 24 }]}
       >
         <View style={styles.momentCenter}>
           <Text style={[styles.momentWord, { color: accent }]} maxFontSizeMultiplier={1.1}>{word}</Text>
@@ -104,6 +110,17 @@ function ChallengeMoment({ moment, onContinue, topInset, bottomInset, geojson })
         </View>
         <Text style={styles.momentContinue}>{continueLabel}</Text>
       </Pressable>
+      {showShare ? (
+        <View style={[styles.momentShare, { paddingBottom: bottomInset + 24 }]}>
+          <SlantButton
+            label={t('shareTerritory.button')}
+            variant="ghost"
+            size="lg"
+            onPress={onShare}
+            testID="claim-share"
+          />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -195,6 +212,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.8)',
   },
   momentPress: { flex: 1, paddingHorizontal: 24, justifyContent: 'center' },
+  momentShare: { paddingHorizontal: 24 },
   momentCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // Ceremony moment: the display face at its largest.
   momentWord: {

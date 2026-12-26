@@ -42,6 +42,9 @@ import {
   startsContestWalk,
 } from '../lib/challengeScreen';
 import { challengeResultModel } from '../lib/challengeResult';
+import { isClaimWin, isContestWin } from '../lib/storeReview';
+import { useWinReview } from '../lib/useWinReview';
+import { shareTerritory } from '../lib/shareTerritory';
 import { claimHaptic, contestHaptic } from '../lib/haptics';
 import ChallengeMap from '../components/ChallengeMap';
 import ChallengeResultOverlay from '../components/ChallengeResultOverlay';
@@ -808,6 +811,15 @@ export default function ActiveClaimScreen() {
   useEffect(() => () => { if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current); }, []);
   // { walkedM, elapsedMs, goldAwarded, envelope } once the server awards the claim.
   const [claimMoment, setClaimMoment] = useState(null);
+  // Wins shown here as an overlay; ContestResultScreen and ClaimSuccessScreen
+  // track their own.
+  const winReview = useWinReview(
+    contestOutcome ? isContestWin(contestOutcome.outcome, role) : isClaimWin(claimMoment?.envelope),
+  );
+  const leaveForMap = (toMap) => {
+    winReview.exitingTo(toMap);
+    navigation.navigate(...toMap);
+  };
   const connectionLost = useConnectionLost(
     figma
       && armPhase === 'walking'
@@ -1198,7 +1210,8 @@ export default function ActiveClaimScreen() {
         });
         return;
       }
-      navigation.navigate(...securedClaimToMap({ envelope: result.data, geojson: territoryGeojson }));
+      if (isClaimWin(result.data)) winReview.markWin();
+      leaveForMap(securedClaimToMap({ envelope: result.data, geojson: territoryGeojson }));
       return;
     }
     setSecureState({
@@ -1715,9 +1728,10 @@ export default function ActiveClaimScreen() {
             geojson={territoryGeojson}
             topInset={insets.top}
             bottomInset={insets.bottom}
-            onContinue={() => navigation.navigate(...(claimMoment
+            onContinue={() => leaveForMap(claimMoment
               ? securedClaimToMap({ envelope: claimMoment.envelope, geojson: territoryGeojson })
-              : continueToMap({ state: moment.state, geojson: territoryGeojson })))}
+              : continueToMap({ state: moment.state, geojson: territoryGeojson }))}
+            onShare={claimMoment ? () => shareTerritory({ t, territoryName }) : undefined}
           />
         ) : null}
 
@@ -1928,7 +1942,7 @@ export default function ActiveClaimScreen() {
           <ChallengeResultOverlay
             result={result}
             bottomInset={insets.bottom}
-            onContinue={() => navigation.navigate(...continueToMap({
+            onContinue={() => leaveForMap(continueToMap({
               state: result.state,
               geojson: territoryGeojson,
             }))}

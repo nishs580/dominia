@@ -8,6 +8,8 @@ import { contestHaptic } from '../lib/haptics';
 import { levelUpMilestone, firstContestWinMilestone } from '../lib/milestones';
 import { territorySvgPath } from '../lib/territoryShape';
 import { fetchTerritoryShape } from '../lib/territoryShapeApi';
+import { isContestWin } from '../lib/storeReview';
+import { useWinReview } from '../lib/useWinReview';
 import CountUpText from '../components/CountUpText';
 import MilestoneTakeover from '../components/MilestoneTakeover';
 import TerritorySilhouette from '../components/TerritorySilhouette';
@@ -82,6 +84,7 @@ export default function ContestResultScreen() {
 
   const stateKey = mobileStateFromOutcome(outcome, role);
   const cfg = STATE_CONFIG[stateKey] ?? STATE_CONFIG.attack_won;
+  const winReview = useWinReview(isContestWin(outcome, role));
   const markColor = ownershipColour(cfg);
 
   // 'opponent' is the upstream sentinel when the server omits a username;
@@ -142,10 +145,12 @@ export default function ContestResultScreen() {
       : stateKey === 'defend_lost' ? 'lost'
       : null;
     if (mode && effectiveGeojson) {
-      navigation.navigate('MainTabs', {
+      const toMap = ['MainTabs', {
         screen: 'Map',
         params: { celebration: { geojson: effectiveGeojson, mode } },
-      });
+      }];
+      winReview.exitingTo(toMap);
+      navigation.navigate(...toMap);
     } else {
       navigation.navigate('MainTabs');
     }
